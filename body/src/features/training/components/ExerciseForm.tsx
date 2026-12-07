@@ -32,7 +32,7 @@ export function ExerciseForm({ open, onClose, onSaved, initial }: { open: boolea
           onClose()
         }}
       >
-        <Input label="Naam" placeholder="Bijv. Kabel-fly zittend" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <Input label="Naam" placeholder="Bijv. Seated Cable Fly" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         <Group label="Spiergroep">
           {muscles.map((m) => (
             <Chip key={m} active={primary === m} onClick={() => setPrimary(m)}>

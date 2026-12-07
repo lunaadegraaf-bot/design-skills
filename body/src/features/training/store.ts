@@ -13,7 +13,7 @@ const BUILTIN_BY_ID = new Map(BUILTIN_EXERCISES.map((e) => [e.id, e]))
 export function useExercises(): Exercise[] {
   const custom = useLiveQuery(() => db.exercises.toArray(), [])
   return useMemo(
-    () => [...BUILTIN_EXERCISES, ...(custom ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'nl')),
+    () => [...BUILTIN_EXERCISES, ...(custom ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'en')),
     [custom],
   )
 }
