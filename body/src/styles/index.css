@@ -1,0 +1,160 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+/*
+ * Dark Rose Glass — alle design tokens van body staan hier.
+ * Gebruik in componenten alleen deze tokens, nooit losse hexcodes.
+ */
+@theme {
+  /* Kernpalet */
+  --color-midnight: #09080d; /* hoofdachtergrond */
+  --color-plum: #17131f; /* kaarten, navigatie, menu's */
+  --color-rose: #f055a8; /* primair accent */
+  --color-blush: #f6a7c9; /* highlights, actieve iconen */
+  --color-mist: #f5eef4; /* titels en hoofdtekst */
+  --color-lilac: #c68bff; /* tweede accent, spaarzaam */
+
+  /* Afgeleid */
+  --color-mauve: #6e2a5a; /* gedempt roze-paars (Pink Plum-gradient) */
+  --color-dusk: #9c4f7f; /* gedempt roze (Soft Glass-gradient) */
+  --color-track: #2a2431; /* baan van ringen en balken */
+  --color-line: rgb(255 255 255 / 0.18); /* randen */
+  --color-muted: rgb(245 238 244 / 0.65); /* secundaire tekst */
+  --color-faint: rgb(245 238 244 / 0.42); /* placeholders, hints */
+  --color-danger: #ff6b8b;
+
+  /* Typografie: Inter, geschaald naar mobiel */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --text-display: 2.75rem; /* 56 desktop → 44 mobiel */
+  --text-display--line-height: 1.05;
+  --text-display--font-weight: 700;
+  --text-heading: 1.75rem; /* 32 → 28 */
+  --text-heading--line-height: 1.15;
+  --text-heading--font-weight: 700;
+  --text-title: 1.25rem; /* 24 → 20 */
+  --text-title--line-height: 1.3;
+  --text-title--font-weight: 600;
+  --text-body: 1rem; /* 16 */
+  --text-body--line-height: 1.5;
+  --text-caption: 0.8125rem; /* 13 */
+  --text-caption--line-height: 1.4;
+
+  /* Spacing-schaal 8 / 12 / 16 / 24 */
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  /* Vormen */
+  --radius-card: 24px;
+  --radius-pill: 999px;
+
+  /* Gloed */
+  --shadow-glow: 0 8px 32px -12px rgb(240 85 168 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-glow-strong: 0 10px 36px -8px rgb(240 85 168 / 0.55);
+  --blur-glass: 20px;
+
+  /* Beweging */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 180ms var(--ease-soft) both;
+  --animate-fade: fade 240ms var(--ease-soft) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Gradients als utilities */
+@utility bg-rose-glow {
+  background-image: linear-gradient(135deg, var(--color-plum) -20%, var(--color-mauve) 30%, var(--color-rose) 100%);
+}
+@utility bg-pink-plum {
+  background-image: linear-gradient(135deg, var(--color-plum) 0%, var(--color-mauve) 100%);
+}
+@utility bg-soft-glass {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-dusk) 55%, transparent) 0%,
+    color-mix(in srgb, var(--color-blush) 35%, transparent) 100%
+  );
+}
+@utility bar-rose {
+  background-image: linear-gradient(90deg, var(--color-mauve) 0%, var(--color-rose) 70%, var(--color-blush) 100%);
+}
+
+/* Glasoppervlak */
+@utility glass {
+  background-color: color-mix(in srgb, var(--color-plum) 72%, transparent);
+  border: 1px solid var(--color-line);
+  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  box-shadow: var(--shadow-glow);
+}
+
+/* Safe areas iPhone */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-midnight);
+    color: var(--color-mist);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  /* 16px voorkomt in-zoomen op iOS bij focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blush);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
