@@ -22,7 +22,8 @@ import { Button, ChoiceCard, IconButton, Input, Logo, NumberInput, ProgressBar, 
 import type { ActivityLevel, Experience, NutritionGoal, Profile, Sex, TrainingGoal } from '@/db/types'
 import { saveProfile, updateSettings } from '@/db/repo'
 import { computeTargets } from '@/lib/calc/nutrition'
-import { fmtDec, parseNum } from '@/lib/format'
+import { dayKey, fmtDec, parseNum } from '@/lib/format'
+import { saveBodyWeight } from '@/features/progress/store'
 import { ACTIVITY, EXPERIENCE, NUTRITION_GOAL, RATES, TRAINING_GOAL } from '@/lib/labels'
 import { cn } from '@/lib/cn'
 import { TargetsEditor } from './TargetsEditor'
@@ -109,6 +110,8 @@ export function OnboardingPage() {
     }
     await saveProfile(profile)
     await updateSettings({})
+    // Startgewicht als eerste meting, zodat Voortgang meteen een beginpunt heeft
+    await saveBodyWeight(dayKey(), profile.weightKg)
     nav('/', { replace: true })
   }
 
