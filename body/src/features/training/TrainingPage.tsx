@@ -6,7 +6,10 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { useSettings } from '@/db/repo'
 import type { Routine } from '@/db/types'
 import { MUSCLE_LABEL } from './data/exercises'
-import { deleteRoutine, duplicateRoutine, startWorkout, useActiveWorkout, useExerciseMap, usePrograms, useRoutines } from './store'
+import { deleteRoutine, duplicateRoutine, useExerciseMap, usePrograms, useRoutines } from './store'
+import { useStartWorkout } from './useStartWorkout'
+
+export { useStartWorkout }
 import { RoutineEditor } from './pages/RoutineEditor'
 import { ProgramEditor, WEEKDAYS } from './pages/ProgramEditor'
 import { ActiveWorkoutPage } from './pages/ActiveWorkoutPage'
@@ -28,23 +31,6 @@ export function TrainingPage() {
       <Route path="klaar/:id" element={<WorkoutDetail summary />} />
     </Routes>
   )
-}
-
-/** Start een training; vraagt eerst of een lopende training weg mag */
-export function useStartWorkout() {
-  const nav = useNavigate()
-  const settings = useSettings()
-  const active = useActiveWorkout()
-  return async (routine?: Routine) => {
-    if (active) {
-      if (!confirm(`Je hebt nog een training bezig ("${active.name}"). Die stoppen en een nieuwe starten?`)) {
-        nav('/training/actief')
-        return
-      }
-    }
-    await startWorkout({ routine, defaultRestSec: settings.defaultRestSec })
-    nav('/training/actief')
-  }
 }
 
 function TrainingHome() {

@@ -38,6 +38,8 @@ export interface Settings {
   defaultRestSec: number
   dashboardExerciseId?: string
   activeProgramId?: string
+  /** Moment van de laatste export, voor de backup-herinnering */
+  lastBackupAt?: number
 }
 
 export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'kabel' | 'lichaamsgewicht' | 'kettlebell' | 'overig'

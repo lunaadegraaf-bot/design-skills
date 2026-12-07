@@ -7,7 +7,7 @@
 import type { Food, Nutrients } from '@/db/types'
 
 const BASE = 'https://world.openfoodfacts.org'
-const APP = 'app_name=body&app_version=0.4'
+const APP = 'app_name=body&app_version=1.0'
 const FIELDS = [
   'code',
   'product_name',

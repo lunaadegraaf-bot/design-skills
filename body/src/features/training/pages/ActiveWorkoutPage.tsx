@@ -273,7 +273,7 @@ export function ActiveWorkoutPage() {
                       onClick={() => toggleSet(ei, si)}
                       className={cn(
                         'mx-auto grid size-11 place-items-center rounded-xl border transition-all duration-150 active:scale-90',
-                        s.done ? 'border-rose bg-rose-glow text-mist shadow-glow-strong' : 'border-line text-muted',
+                        s.done ? 'animate-pop border-rose bg-rose-glow text-mist shadow-glow-strong' : 'border-line text-muted',
                       )}
                     >
                       <Check className="size-5" strokeWidth={2.5} />

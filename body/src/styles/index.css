@@ -58,6 +58,7 @@
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 180ms var(--ease-soft) both;
   --animate-fade: fade 240ms var(--ease-soft) both;
+  --animate-pop: pop 360ms var(--ease-soft) both;
 
   @keyframes rise {
     from {
@@ -67,6 +68,20 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+  /* Lichte gloed als feedback, bijvoorbeeld bij het afronden van een set */
+  @keyframes pop {
+    0% {
+      transform: scale(0.85);
+      box-shadow: 0 0 0 0 rgb(240 85 168 / 0.55);
+    }
+    55% {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 10px rgb(240 85 168 / 0);
+    }
+    100% {
+      transform: scale(1);
     }
   }
   @keyframes fade {
@@ -95,6 +110,19 @@
 }
 @utility bar-rose {
   background-image: linear-gradient(90deg, var(--color-mauve) 0%, var(--color-rose) 70%, var(--color-blush) 100%);
+}
+
+/* Lijsten: items komen kort na elkaar op */
+@utility stagger {
+  & > * {
+    animation: rise 180ms var(--ease-soft) both;
+  }
+  & > *:nth-child(2) { animation-delay: 30ms; }
+  & > *:nth-child(3) { animation-delay: 60ms; }
+  & > *:nth-child(4) { animation-delay: 90ms; }
+  & > *:nth-child(5) { animation-delay: 120ms; }
+  & > *:nth-child(6) { animation-delay: 150ms; }
+  & > *:nth-child(n + 7) { animation-delay: 180ms; }
 }
 
 /* Glasoppervlak */

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarCheck, Check, ChevronRight, Circle, CircleDot, Dumbbell, Flame, Play, Plus, Salad, Sun, Trophy, TrendingUp, X } from 'lucide-react'
+import { CalendarCheck, Check, ChevronRight, Circle, CircleDot, Dumbbell, Flame, Play, Plus, Salad, ShieldCheck, Sun, Trophy, TrendingUp, X } from 'lucide-react'
 import { Button, Card, CardHeader, EmptyState, Logo, ProgressBar, ProgressRing } from '@/components/ui'
 import { useProfile, useSettings } from '@/db/repo'
 import type { Workout } from '@/db/types'
@@ -10,13 +10,20 @@ import { roundKg } from '@/lib/calc/training'
 import { addWeeks, formatVolume, minutesOnDay, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekPlan, weekStart, weekSummary, type PlanStatus } from '@/lib/calc/progress'
 import { cn } from '@/lib/cn'
 import { useActiveWorkout, useExerciseMap, usePrograms, useRoutines, useWorkouts } from '@/features/training/store'
-import { useStartWorkout } from '@/features/training/TrainingPage'
+import { useStartWorkout } from '@/features/training/useStartWorkout'
 import { TrendChart } from '@/features/training/components/Charts'
 import { useDayLogs } from '@/features/nutrition/store'
 
 const WEEKDAY_SHORT = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 /** Doel voor de ring "Training" op een dag */
 const TRAINING_MINUTES_GOAL = 60
+
+/** Herinnering als de laatste backup meer dan 14 dagen oud is (en er al iets te verliezen valt) */
+function needsBackup(lastBackupAt: number | undefined, onboardedAt: number, workoutCount: number) {
+  const DAY = 86_400_000
+  const since = lastBackupAt ?? onboardedAt
+  return Date.now() - since > 14 * DAY && (workoutCount > 0 || !!lastBackupAt)
+}
 
 function greeting(h: number) {
   if (h < 6) return 'Goedenacht'
@@ -92,7 +99,7 @@ export function HomePage() {
         ) : plan.length === 0 ? (
           <p className="px-md pb-md text-caption text-muted">Je schema "{program.name}" heeft nog geen dagen.</p>
         ) : (
-          <ul>
+          <ul className="stagger">
             {plan.map((p, i) => (
               <li key={i}>
                 <Link
@@ -109,6 +116,17 @@ export function HomePage() {
           </ul>
         )}
       </Card>
+
+      {needsBackup(settings.lastBackupAt, profile.onboardedAt, workouts.length) && (
+        <Link to="/profiel" className="glass flex min-h-14 animate-rise items-center gap-sm rounded-card px-md py-sm active:bg-white/5">
+          <ShieldCheck className="size-5 shrink-0 text-blush" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body">Tijd voor een backup</span>
+            <span className="block text-caption text-muted">Je data staat alleen op deze telefoon. Exporteer hem in Profiel.</span>
+          </span>
+          <ChevronRight className="size-4 text-muted" />
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-sm">
         {active ? (
@@ -197,7 +215,7 @@ function StrengthCard({ workouts, chosen }: { workouts: Workout[]; chosen?: stri
         title={name ? `${name} · 12 weken` : 'Krachtprogressie'}
         icon={<TrendingUp />}
         action={s?.pr && (
-          <span className="flex items-center gap-1 rounded-pill bg-rose-glow px-xs py-0.5 text-[11px] font-semibold text-mist shadow-glow">
+          <span className="flex animate-pop items-center gap-1 rounded-pill bg-rose-glow px-xs py-0.5 text-[11px] font-semibold text-mist shadow-glow">
             <Trophy className="size-3" /> Nieuw PR
           </span>
         )}

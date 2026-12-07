@@ -309,7 +309,7 @@ function RecordsCard() {
         </div>
       ) : (
         <>
-          <ul className="border-t border-line">
+          <ul className="stagger border-t border-line">
             {shown.map((r) => (
               <li key={r.exerciseId}>
                 <Link to={`/training/oefeningen/${r.exerciseId}`} className="flex min-h-14 items-center gap-sm border-b border-line px-md py-xs last:border-b-0 active:bg-white/5">

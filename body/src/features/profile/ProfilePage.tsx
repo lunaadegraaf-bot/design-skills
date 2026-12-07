@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ChevronRight,
@@ -46,6 +46,7 @@ function ProfileContent({ profile }: { profile: Profile }) {
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: 'body-backup' })
+        await updateSettings({ lastBackupAt: Date.now() })
         return
       } catch (e) {
         if ((e as Error).name === 'AbortError') return
@@ -57,6 +58,7 @@ function ProfileContent({ profile }: { profile: Profile }) {
     a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+    await updateSettings({ lastBackupAt: Date.now() })
     toast('Backup gemaakt')
   }
 
@@ -122,7 +124,8 @@ function ProfileContent({ profile }: { profile: Profile }) {
 
       <Card delay={120}>
         <CardHeader title="Data en backup" icon={<Download />} />
-        <p className="mb-sm text-caption text-muted">Alles staat alleen op deze telefoon. Maak regelmatig een backup.</p>
+        <p className="text-caption text-muted">Alles staat alleen op deze telefoon. Maak regelmatig een backup en bewaar hem bijvoorbeeld in iCloud Drive.</p>
+        <BackupStatus lastBackupAt={settings.lastBackupAt} />
         <div className="grid grid-cols-2 gap-sm">
           <Button variant="secondary" onClick={() => void doExport()}>
             <Download /> Exporteren
@@ -169,6 +172,33 @@ function ProfileContent({ profile }: { profile: Profile }) {
         <WipeForm onDone={close} />
       </Sheet>
     </div>
+  )
+}
+
+const backupDate = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** Laatste backup en of de browser de opslag als blijvend heeft gemarkeerd */
+function BackupStatus({ lastBackupAt }: { lastBackupAt?: number }) {
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  useEffect(() => {
+    void navigator.storage?.persisted?.().then(setPersisted)
+  }, [])
+  const days = lastBackupAt ? Math.floor((Date.now() - lastBackupAt) / 86_400_000) : null
+  return (
+    <ul className="my-sm space-y-1 text-caption">
+      <li className="flex justify-between gap-sm">
+        <span className="text-muted">Laatste backup</span>
+        <span className={days == null || days > 14 ? 'text-blush' : ''}>
+          {lastBackupAt ? `${backupDate.format(lastBackupAt)}${days === 0 ? ' (vandaag)' : ''}` : 'nog nooit'}
+        </span>
+      </li>
+      {persisted != null && (
+        <li className="flex justify-between gap-sm">
+          <span className="text-muted">Opslag</span>
+          <span>{persisted ? 'blijvend' : 'kan bij weinig ruimte worden opgeruimd'}</span>
+        </li>
+      )}
+    </ul>
   )
 }
 

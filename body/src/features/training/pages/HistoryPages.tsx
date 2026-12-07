@@ -34,7 +34,16 @@ export function HistoryPage() {
       </header>
       {workouts.length === 0 && (
         <Card>
-          <EmptyState icon={<History />} title="Nog geen trainingen" text="Afgeronde trainingen verschijnen hier." />
+          <EmptyState
+            icon={<History />}
+            title="Nog geen trainingen"
+            text="Afgeronde trainingen verschijnen hier, per maand, met je volume en records."
+            action={
+              <Link to="/training">
+                <Button size="sm">Start een training</Button>
+              </Link>
+            }
+          />
         </Card>
       )}
       {groups.map(([month, list]) => (
@@ -129,7 +138,7 @@ export function WorkoutDetail({ summary = false }: { summary?: boolean }) {
       {prs.length > 0 && (
         <Card delay={120} className="border-rose/50">
           <CardHeader title="Nieuwe persoonlijke records" icon={<Trophy />} />
-          <ul className="space-y-1">
+          <ul className="stagger space-y-1">
             {prs.map((p, i) => (
               <li key={i} className="flex items-center gap-xs text-body">
                 <Medal className="size-4 text-rose" />

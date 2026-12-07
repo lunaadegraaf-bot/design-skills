@@ -1,16 +1,36 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { ToastHost } from '@/components/ui'
 import { useProfile } from '@/db/repo'
-import { HomePage } from '@/features/dashboard/HomePage'
-import { TrainingPage } from '@/features/training/TrainingPage'
-import { NutritionPage } from '@/features/nutrition/NutritionPage'
-import { ProgressPage } from '@/features/progress/ProgressPage'
-import { ProfilePage } from '@/features/profile/ProfilePage'
-import { ShowcasePage } from '@/features/showcase/ShowcasePage'
-import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { Splash } from './Splash'
+import { OfflineBanner } from './OfflineBanner'
+
+// Elk onderdeel is een eigen bestand dat pas laadt als je het opent.
+const loadHomePage = () => import('@/features/dashboard/HomePage')
+const loadTrainingPage = () => import('@/features/training/TrainingPage')
+const loadNutritionPage = () => import('@/features/nutrition/NutritionPage')
+const loadProgressPage = () => import('@/features/progress/ProgressPage')
+const loadProfilePage = () => import('@/features/profile/ProfilePage')
+const loadShowcasePage = () => import('@/features/showcase/ShowcasePage')
+const loadOnboardingPage = () => import('@/features/onboarding/OnboardingPage')
+
+const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.HomePage })))
+const TrainingPage = lazy(() => loadTrainingPage().then((m) => ({ default: m.TrainingPage })))
+const NutritionPage = lazy(() => loadNutritionPage().then((m) => ({ default: m.NutritionPage })))
+const ProgressPage = lazy(() => loadProgressPage().then((m) => ({ default: m.ProgressPage })))
+const ProfilePage = lazy(() => loadProfilePage().then((m) => ({ default: m.ProfilePage })))
+const ShowcasePage = lazy(() => loadShowcasePage().then((m) => ({ default: m.ShowcasePage })))
+const OnboardingPage = lazy(() => loadOnboardingPage().then((m) => ({ default: m.OnboardingPage })))
+
+/** Na het opstarten de andere onderdelen alvast laden, zodat tabwissels direct zijn */
+function usePreload() {
+  useEffect(() => {
+    const go = () => [loadHomePage, loadTrainingPage, loadNutritionPage, loadProgressPage, loadProfilePage].forEach((l) => void l())
+    const id = setTimeout(go, 1500)
+    return () => clearTimeout(id)
+  }, [])
+}
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 
@@ -24,6 +44,7 @@ function Gate({ needsProfile }: { needsProfile: boolean }) {
 }
 
 export function App() {
+  usePreload()
   const [splash, setSplash] = useState(() => !sessionStorage.getItem('body:splash'))
   return (
     <BrowserRouter basename={basename}>
@@ -36,6 +57,8 @@ export function App() {
         />
       )}
       <ToastHost />
+      <OfflineBanner />
+      <Suspense fallback={null}>
       <Routes>
         <Route element={<Gate needsProfile={false} />}>
           <Route path="onboarding" element={<OnboardingPage />} />
@@ -52,6 +75,7 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

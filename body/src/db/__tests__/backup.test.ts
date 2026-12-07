@@ -15,7 +15,15 @@ describe('backup', () => {
     expect((await db.settings.get('app'))?.defaultRestSec).toBe(120)
   })
 
-  it('weigert vreemde bestanden', () => {
+  it('weigert vreemde bestanden en backups uit een nieuwere versie', () => {
     expect(() => validateBackup({ foo: 1 })).toThrow()
+    expect(() => validateBackup({ format: 'body-backup', version: 99, tables: {} })).toThrow(/nieuwere versie/)
+  })
+
+  it('import vervangt alles, ook tabellen die niet in de backup staan', async () => {
+    await db.foodLogs.put({ id: 'x', day: '2026-12-01', slot: 'lunch', kind: 'quick', name: 'oud', nutrients: { kcal: 1, protein: 0, carbs: 0, fat: 0 }, createdAt: 0 })
+    await importAll({ format: 'body-backup', version: 1, exportedAt: '', tables: { settings: [{ id: 'app', defaultRestSec: 60, lastBackupAt: 5 }] } })
+    expect(await db.foodLogs.count()).toBe(0)
+    expect((await db.settings.get('app'))?.lastBackupAt).toBe(5)
   })
 })
