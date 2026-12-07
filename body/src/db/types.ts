@@ -160,10 +160,19 @@ export interface Food {
 export type MealSlot = 'ontbijt' | 'lunch' | 'diner' | 'snacks'
 
 /** Eigen maaltijd of recept */
+export interface RecipeItem {
+  foodId: string
+  name: string
+  brand?: string
+  grams: number
+  /** Momentopname van de waarden per 100 g, zodat het recept blijft kloppen */
+  per100: Nutrients
+}
+
 export interface Recipe {
   id: string
   name: string
-  items: { foodId: string; grams: number }[]
+  items: RecipeItem[]
   portions: number
   favorite: 0 | 1
   lastUsedAt?: number

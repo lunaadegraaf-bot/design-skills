@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Dumbbell, Flame, Plus, Salad, Target } from 'lucide-react'
 import { Button, Card, CardHeader, EmptyState, Logo } from '@/components/ui'
 import { useProfile } from '@/db/repo'
@@ -45,12 +46,16 @@ export function HomePage() {
       </Card>
 
       <div className="grid grid-cols-2 gap-sm">
-        <Button size="lg" block disabled>
-          <Plus /> Start training
-        </Button>
-        <Button size="lg" variant="secondary" block disabled>
-          <Salad /> Voeding
-        </Button>
+        <Link to="/training">
+          <Button size="lg" block>
+            <Plus /> Start training
+          </Button>
+        </Link>
+        <Link to="/voeding/toevoegen">
+          <Button size="lg" variant="secondary" block>
+            <Salad /> Voeding
+          </Button>
+        </Link>
       </div>
     </div>
   )

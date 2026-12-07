@@ -1,13 +1,20 @@
-import { Salad } from 'lucide-react'
-import { Placeholder } from '../Placeholder'
+import { Route, Routes } from 'react-router-dom'
+import { DayPage } from './pages/DayPage'
+import { AddPage } from './pages/AddPage'
+import { ProductPage } from './pages/ProductPage'
+import { CustomFoodPage } from './pages/CustomFoodPage'
+import { RecipeEditor } from './pages/RecipeEditor'
+import { QuickAddPage } from './pages/QuickAddPage'
 
 export function NutritionPage() {
   return (
-    <Placeholder
-      title="Voeding"
-      icon={<Salad />}
-      phase={4}
-      text="Dagoverzicht, zoeken via Open Food Facts, barcodescanner en eigen producten."
-    />
+    <Routes>
+      <Route index element={<DayPage />} />
+      <Route path="toevoegen" element={<AddPage />} />
+      <Route path="product/:id" element={<ProductPage />} />
+      <Route path="eigen/:id" element={<CustomFoodPage />} />
+      <Route path="maaltijd/:id" element={<RecipeEditor />} />
+      <Route path="snel" element={<QuickAddPage />} />
+    </Routes>
   )
 }
