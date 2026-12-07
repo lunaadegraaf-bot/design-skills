@@ -34,7 +34,7 @@ export function ShowcasePage() {
         <div className="flex items-center justify-around py-sm">
           <Logo className="h-12 w-auto" />
           <Logo variant="rose" className="h-12 w-auto" />
-          <img src="/icons/icon-192.png" alt="App-icoon" className="size-16 rounded-[18px] border border-line" />
+          <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="App-icoon" className="size-16 rounded-[18px] border border-line" />
         </div>
       </Card>
 

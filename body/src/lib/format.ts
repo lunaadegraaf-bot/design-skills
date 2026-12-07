@@ -25,3 +25,14 @@ export function dayKey(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
+
+/** Leest een getal uit invoer met komma of punt; null als leeg of ongeldig */
+export function parseNum(v: string): number | null {
+  const s = v.trim().replace(',', '.')
+  if (s === '') return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Toont een getal met komma als decimaalteken */
+export const fmtDec = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))

@@ -20,9 +20,9 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
     <label className="block" htmlFor={inputId}>
       {label && <span className="mb-xs block text-caption text-muted">{label}</span>}
       <span className="relative block">
-        <input ref={ref} id={inputId} className={cn(field, suffix ? 'pr-14' : undefined, className)} {...rest} />
+        <input ref={ref} id={inputId} className={cn(field, suffix ? 'pr-10' : undefined, className)} {...rest} />
         {suffix && (
-          <span className="pointer-events-none absolute inset-y-0 right-md flex items-center text-caption text-muted">
+          <span className="pointer-events-none absolute inset-y-0 right-sm flex items-center text-caption text-muted">
             {suffix}
           </span>
         )}
