@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Timer } from 'lucide-react'
 import { db } from '@/db/db'
@@ -8,13 +8,14 @@ import { formatDuration } from '@/lib/format'
 /** Balk "Training bezig" boven de navigatie zolang er een training loopt. */
 export function ActiveWorkoutBar() {
   const active = useLiveQuery(() => db.activeWorkout.get('current'))
+  const { pathname } = useLocation()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!active) return
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [active])
-  if (!active) return null
+  if (!active || pathname.startsWith('/training/actief')) return null
   return (
     <Link
       to="/training/actief"

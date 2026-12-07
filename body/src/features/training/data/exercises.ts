@@ -1,0 +1,210 @@
+import type { Equipment, Exercise, MuscleGroup } from '@/db/types'
+
+type Row = [id: string, name: string, primary: MuscleGroup, secondary: MuscleGroup[], equipment: Equipment]
+
+// Ingebouwde oefeningenbibliotheek. De id's zijn vast: wijzig ze nooit, want trainingen verwijzen ernaar.
+const ROWS: Row[] = [
+  // Borst
+  ['bench-press', 'Bankdrukken (barbell)', 'borst', ['triceps', 'schouders'], 'barbell'],
+  ['incline-bench-press', 'Schuin bankdrukken (barbell)', 'borst', ['schouders', 'triceps'], 'barbell'],
+  ['decline-bench-press', 'Negatief bankdrukken (barbell)', 'borst', ['triceps'], 'barbell'],
+  ['close-grip-bench', 'Bankdrukken smalle greep', 'triceps', ['borst', 'schouders'], 'barbell'],
+  ['db-bench-press', 'Bankdrukken (dumbbell)', 'borst', ['triceps', 'schouders'], 'dumbbell'],
+  ['db-incline-press', 'Schuin bankdrukken (dumbbell)', 'borst', ['schouders', 'triceps'], 'dumbbell'],
+  ['db-fly', 'Vlinders (dumbbell)', 'borst', ['schouders'], 'dumbbell'],
+  ['db-incline-fly', 'Schuine vlinders (dumbbell)', 'borst', ['schouders'], 'dumbbell'],
+  ['cable-crossover', 'Cable crossover', 'borst', ['schouders'], 'kabel'],
+  ['cable-fly-low', 'Kabel-fly van laag naar hoog', 'borst', ['schouders'], 'kabel'],
+  ['pec-deck', 'Pec deck (vlindermachine)', 'borst', [], 'machine'],
+  ['chest-press-machine', 'Chest press (machine)', 'borst', ['triceps', 'schouders'], 'machine'],
+  ['incline-chest-press-machine', 'Schuine chest press (machine)', 'borst', ['schouders', 'triceps'], 'machine'],
+  ['smith-bench-press', 'Bankdrukken (smith machine)', 'borst', ['triceps', 'schouders'], 'machine'],
+  ['push-up', 'Opdrukken', 'borst', ['triceps', 'schouders', 'buik'], 'lichaamsgewicht'],
+  ['incline-push-up', 'Opdrukken op verhoging', 'borst', ['triceps', 'schouders'], 'lichaamsgewicht'],
+  ['dips-chest', 'Dips (borst)', 'borst', ['triceps', 'schouders'], 'lichaamsgewicht'],
+  ['db-pullover', 'Pullover (dumbbell)', 'borst', ['rug', 'triceps'], 'dumbbell'],
+
+  // Rug
+  ['deadlift', 'Deadlift (barbell)', 'rug', ['hamstrings', 'billen', 'onderrug', 'trapezius'], 'barbell'],
+  ['pull-up', 'Optrekken (pull-up)', 'rug', ['biceps', 'onderarmen'], 'lichaamsgewicht'],
+  ['chin-up', 'Chin-up', 'rug', ['biceps'], 'lichaamsgewicht'],
+  ['assisted-pull-up', 'Optrekken met ondersteuning (machine)', 'rug', ['biceps'], 'machine'],
+  ['lat-pulldown', 'Lat pulldown (kabel)', 'rug', ['biceps'], 'kabel'],
+  ['lat-pulldown-close', 'Lat pulldown smalle greep (kabel)', 'rug', ['biceps'], 'kabel'],
+  ['straight-arm-pulldown', 'Pulldown met gestrekte armen (kabel)', 'rug', ['schouders'], 'kabel'],
+  ['barbell-row', 'Roeien voorovergebogen (barbell)', 'rug', ['biceps', 'onderrug', 'trapezius'], 'barbell'],
+  ['pendlay-row', 'Pendlay row (barbell)', 'rug', ['biceps', 'trapezius'], 'barbell'],
+  ['t-bar-row', 'T-bar row', 'rug', ['biceps', 'trapezius'], 'barbell'],
+  ['db-row', 'Eenarmig roeien (dumbbell)', 'rug', ['biceps'], 'dumbbell'],
+  ['chest-supported-row', 'Roeien met borststeun (dumbbell)', 'rug', ['biceps', 'trapezius'], 'dumbbell'],
+  ['seated-cable-row', 'Zittend roeien (kabel)', 'rug', ['biceps', 'trapezius'], 'kabel'],
+  ['machine-row', 'Roeien (machine)', 'rug', ['biceps'], 'machine'],
+  ['high-row-machine', 'High row (machine)', 'rug', ['biceps', 'trapezius'], 'machine'],
+  ['inverted-row', 'Inverted row', 'rug', ['biceps'], 'lichaamsgewicht'],
+  ['rack-pull', 'Rack pull (barbell)', 'rug', ['trapezius', 'billen', 'onderrug'], 'barbell'],
+  ['back-extension', 'Rugextensie (hyperextension)', 'onderrug', ['billen', 'hamstrings'], 'lichaamsgewicht'],
+  ['good-morning', 'Good morning (barbell)', 'hamstrings', ['onderrug', 'billen'], 'barbell'],
+
+  // Schouders
+  ['overhead-press', 'Overhead press (barbell)', 'schouders', ['triceps', 'trapezius'], 'barbell'],
+  ['db-shoulder-press', 'Schouderdrukken (dumbbell)', 'schouders', ['triceps'], 'dumbbell'],
+  ['arnold-press', 'Arnold press (dumbbell)', 'schouders', ['triceps'], 'dumbbell'],
+  ['shoulder-press-machine', 'Schouderdrukken (machine)', 'schouders', ['triceps'], 'machine'],
+  ['lateral-raise', 'Zijwaarts heffen (dumbbell)', 'schouders', [], 'dumbbell'],
+  ['cable-lateral-raise', 'Zijwaarts heffen (kabel)', 'schouders', [], 'kabel'],
+  ['machine-lateral-raise', 'Zijwaarts heffen (machine)', 'schouders', [], 'machine'],
+  ['front-raise', 'Voorwaarts heffen (dumbbell)', 'schouders', [], 'dumbbell'],
+  ['rear-delt-fly', 'Achterste schouder vlinders (dumbbell)', 'schouders', ['rug', 'trapezius'], 'dumbbell'],
+  ['reverse-pec-deck', 'Reverse pec deck (machine)', 'schouders', ['rug', 'trapezius'], 'machine'],
+  ['face-pull', 'Face pull (kabel)', 'schouders', ['trapezius', 'rug'], 'kabel'],
+  ['upright-row', 'Upright row (barbell)', 'schouders', ['trapezius', 'biceps'], 'barbell'],
+  ['landmine-press', 'Landmine press', 'schouders', ['borst', 'triceps'], 'barbell'],
+  ['pike-push-up', 'Pike push-up', 'schouders', ['triceps'], 'lichaamsgewicht'],
+
+  // Trapezius
+  ['barbell-shrug', 'Shrugs (barbell)', 'trapezius', ['onderarmen'], 'barbell'],
+  ['db-shrug', 'Shrugs (dumbbell)', 'trapezius', ['onderarmen'], 'dumbbell'],
+
+  // Biceps
+  ['barbell-curl', 'Biceps curl (barbell)', 'biceps', ['onderarmen'], 'barbell'],
+  ['ez-bar-curl', 'Biceps curl (EZ-stang)', 'biceps', ['onderarmen'], 'barbell'],
+  ['db-curl', 'Biceps curl (dumbbell)', 'biceps', ['onderarmen'], 'dumbbell'],
+  ['hammer-curl', 'Hamer curl (dumbbell)', 'biceps', ['onderarmen'], 'dumbbell'],
+  ['incline-db-curl', 'Schuine biceps curl (dumbbell)', 'biceps', [], 'dumbbell'],
+  ['concentration-curl', 'Concentratie curl (dumbbell)', 'biceps', [], 'dumbbell'],
+  ['preacher-curl', 'Preacher curl (EZ-stang)', 'biceps', [], 'barbell'],
+  ['preacher-curl-machine', 'Preacher curl (machine)', 'biceps', [], 'machine'],
+  ['cable-curl', 'Biceps curl (kabel)', 'biceps', ['onderarmen'], 'kabel'],
+  ['bayesian-curl', 'Bayesian curl (kabel)', 'biceps', [], 'kabel'],
+  ['spider-curl', 'Spider curl (dumbbell)', 'biceps', [], 'dumbbell'],
+
+  // Triceps
+  ['triceps-pushdown', 'Triceps pushdown (kabel)', 'triceps', [], 'kabel'],
+  ['rope-pushdown', 'Triceps pushdown met touw (kabel)', 'triceps', [], 'kabel'],
+  ['overhead-cable-extension', 'Triceps extensie boven het hoofd (kabel)', 'triceps', [], 'kabel'],
+  ['overhead-db-extension', 'Triceps extensie boven het hoofd (dumbbell)', 'triceps', [], 'dumbbell'],
+  ['skull-crusher', 'Skull crusher (EZ-stang)', 'triceps', [], 'barbell'],
+  ['db-kickback', 'Triceps kickback (dumbbell)', 'triceps', [], 'dumbbell'],
+  ['dips-triceps', 'Dips (triceps)', 'triceps', ['borst', 'schouders'], 'lichaamsgewicht'],
+  ['bench-dips', 'Bankdips', 'triceps', ['schouders'], 'lichaamsgewicht'],
+  ['triceps-machine', 'Triceps extensie (machine)', 'triceps', [], 'machine'],
+  ['diamond-push-up', 'Diamond push-up', 'triceps', ['borst'], 'lichaamsgewicht'],
+
+  // Onderarmen
+  ['wrist-curl', 'Polscurl (dumbbell)', 'onderarmen', [], 'dumbbell'],
+  ['reverse-curl', 'Reverse curl (barbell)', 'onderarmen', ['biceps'], 'barbell'],
+  ['farmers-walk', "Farmer's walk (dumbbell)", 'onderarmen', ['trapezius', 'buik'], 'dumbbell'],
+  ['dead-hang', 'Dead hang', 'onderarmen', ['rug'], 'lichaamsgewicht'],
+
+  // Benen: quadriceps
+  ['back-squat', 'Squat (barbell)', 'quadriceps', ['billen', 'hamstrings', 'onderrug'], 'barbell'],
+  ['front-squat', 'Front squat (barbell)', 'quadriceps', ['billen', 'buik'], 'barbell'],
+  ['goblet-squat', 'Goblet squat (dumbbell)', 'quadriceps', ['billen'], 'dumbbell'],
+  ['smith-squat', 'Squat (smith machine)', 'quadriceps', ['billen'], 'machine'],
+  ['hack-squat', 'Hack squat (machine)', 'quadriceps', ['billen'], 'machine'],
+  ['leg-press', 'Leg press (machine)', 'quadriceps', ['billen', 'hamstrings'], 'machine'],
+  ['leg-extension', 'Leg extension (machine)', 'quadriceps', [], 'machine'],
+  ['bulgarian-split-squat', 'Bulgaarse split squat (dumbbell)', 'quadriceps', ['billen'], 'dumbbell'],
+  ['walking-lunge', 'Walking lunges (dumbbell)', 'quadriceps', ['billen', 'hamstrings'], 'dumbbell'],
+  ['reverse-lunge', 'Achterwaartse lunges (dumbbell)', 'quadriceps', ['billen'], 'dumbbell'],
+  ['step-up', 'Step-up (dumbbell)', 'quadriceps', ['billen'], 'dumbbell'],
+  ['pendulum-squat', 'Pendulum squat (machine)', 'quadriceps', ['billen'], 'machine'],
+  ['sissy-squat', 'Sissy squat', 'quadriceps', [], 'lichaamsgewicht'],
+  ['bodyweight-squat', 'Squat (lichaamsgewicht)', 'quadriceps', ['billen'], 'lichaamsgewicht'],
+  ['wall-sit', 'Wall sit', 'quadriceps', [], 'lichaamsgewicht'],
+
+  // Benen: hamstrings en billen
+  ['romanian-deadlift', 'Roemeense deadlift (barbell)', 'hamstrings', ['billen', 'onderrug'], 'barbell'],
+  ['db-romanian-deadlift', 'Roemeense deadlift (dumbbell)', 'hamstrings', ['billen', 'onderrug'], 'dumbbell'],
+  ['stiff-leg-deadlift', 'Stiff-leg deadlift (barbell)', 'hamstrings', ['billen', 'onderrug'], 'barbell'],
+  ['sumo-deadlift', 'Sumo deadlift (barbell)', 'billen', ['quadriceps', 'hamstrings', 'adductoren'], 'barbell'],
+  ['lying-leg-curl', 'Liggende leg curl (machine)', 'hamstrings', [], 'machine'],
+  ['seated-leg-curl', 'Zittende leg curl (machine)', 'hamstrings', [], 'machine'],
+  ['nordic-curl', 'Nordic hamstring curl', 'hamstrings', [], 'lichaamsgewicht'],
+  ['hip-thrust', 'Hip thrust (barbell)', 'billen', ['hamstrings'], 'barbell'],
+  ['hip-thrust-machine', 'Hip thrust (machine)', 'billen', ['hamstrings'], 'machine'],
+  ['glute-bridge', 'Glute bridge', 'billen', ['hamstrings'], 'lichaamsgewicht'],
+  ['cable-kickback', 'Glute kickback (kabel)', 'billen', ['hamstrings'], 'kabel'],
+  ['glute-kickback-machine', 'Glute kickback (machine)', 'billen', ['hamstrings'], 'machine'],
+  ['cable-pull-through', 'Pull-through (kabel)', 'billen', ['hamstrings'], 'kabel'],
+  ['kettlebell-swing', 'Kettlebell swing', 'billen', ['hamstrings', 'onderrug', 'schouders'], 'kettlebell'],
+  ['hip-abduction', 'Abductie (machine)', 'abductoren', ['billen'], 'machine'],
+  ['hip-adduction', 'Adductie (machine)', 'adductoren', [], 'machine'],
+  ['banded-side-walk', 'Zijwaarts lopen met elastiek', 'abductoren', ['billen'], 'overig'],
+
+  // Kuiten
+  ['standing-calf-raise', 'Staande kuitheffen (machine)', 'kuiten', [], 'machine'],
+  ['seated-calf-raise', 'Zittend kuitheffen (machine)', 'kuiten', [], 'machine'],
+  ['leg-press-calf-raise', 'Kuitheffen op de leg press', 'kuiten', [], 'machine'],
+  ['db-calf-raise', 'Kuitheffen (dumbbell)', 'kuiten', [], 'dumbbell'],
+
+  // Buik
+  ['plank', 'Plank', 'buik', ['schouders'], 'lichaamsgewicht'],
+  ['side-plank', 'Zijplank', 'buik', [], 'lichaamsgewicht'],
+  ['crunch', 'Crunch', 'buik', [], 'lichaamsgewicht'],
+  ['cable-crunch', 'Crunch (kabel)', 'buik', [], 'kabel'],
+  ['machine-crunch', 'Crunch (machine)', 'buik', [], 'machine'],
+  ['hanging-leg-raise', 'Hangend benen heffen', 'buik', ['onderarmen'], 'lichaamsgewicht'],
+  ['lying-leg-raise', 'Liggend benen heffen', 'buik', [], 'lichaamsgewicht'],
+  ['russian-twist', 'Russian twist', 'buik', [], 'lichaamsgewicht'],
+  ['ab-wheel', 'Ab wheel rollout', 'buik', ['schouders', 'rug'], 'overig'],
+  ['dead-bug', 'Dead bug', 'buik', [], 'lichaamsgewicht'],
+  ['mountain-climber', 'Mountain climbers', 'buik', ['schouders', 'cardio'], 'lichaamsgewicht'],
+  ['pallof-press', 'Pallof press (kabel)', 'buik', [], 'kabel'],
+  ['woodchopper', 'Woodchopper (kabel)', 'buik', ['schouders'], 'kabel'],
+  ['sit-up', 'Sit-up', 'buik', [], 'lichaamsgewicht'],
+
+  // Volledig lichaam
+  ['power-clean', 'Power clean (barbell)', 'volledig-lichaam', ['quadriceps', 'billen', 'trapezius', 'schouders'], 'barbell'],
+  ['thruster', 'Thruster (dumbbell)', 'volledig-lichaam', ['quadriceps', 'schouders'], 'dumbbell'],
+  ['burpee', 'Burpee', 'volledig-lichaam', ['borst', 'quadriceps', 'cardio'], 'lichaamsgewicht'],
+  ['kettlebell-goblet-squat', 'Goblet squat (kettlebell)', 'quadriceps', ['billen'], 'kettlebell'],
+  ['turkish-get-up', 'Turkish get-up (kettlebell)', 'volledig-lichaam', ['schouders', 'buik'], 'kettlebell'],
+
+  // Cardio
+  ['treadmill', 'Loopband', 'cardio', [], 'machine'],
+  ['cycling', 'Hometrainer / fiets', 'cardio', ['quadriceps'], 'machine'],
+  ['rowing-machine', 'Roeimachine', 'cardio', ['rug', 'quadriceps'], 'machine'],
+  ['elliptical', 'Crosstrainer', 'cardio', [], 'machine'],
+  ['stair-climber', 'Traploper', 'cardio', ['billen', 'quadriceps'], 'machine'],
+  ['jump-rope', 'Touwtjespringen', 'cardio', ['kuiten'], 'overig'],
+]
+
+export const BUILTIN_EXERCISES: Exercise[] = ROWS.map(([id, name, primary, secondary, equipment]) => ({
+  id,
+  name,
+  primary,
+  secondary,
+  equipment,
+  custom: false,
+}))
+
+export const MUSCLE_LABEL: Record<MuscleGroup, string> = {
+  borst: 'Borst',
+  rug: 'Rug',
+  schouders: 'Schouders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  onderarmen: 'Onderarmen',
+  buik: 'Buik',
+  quadriceps: 'Quadriceps',
+  hamstrings: 'Hamstrings',
+  billen: 'Billen',
+  kuiten: 'Kuiten',
+  adductoren: 'Adductoren',
+  abductoren: 'Abductoren',
+  onderrug: 'Onderrug',
+  trapezius: 'Trapezius',
+  cardio: 'Cardio',
+  'volledig-lichaam': 'Volledig lichaam',
+}
+
+export const EQUIPMENT_LABEL: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  kabel: 'Kabel',
+  lichaamsgewicht: 'Lichaamsgewicht',
+  kettlebell: 'Kettlebell',
+  overig: 'Overig',
+}

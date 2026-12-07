@@ -20,6 +20,8 @@ import { computeTargets } from '@/lib/calc/nutrition'
 import { dayKey, fmtDec, formatNumber, parseNum } from '@/lib/format'
 import { ACTIVITY, EXPERIENCE, NUTRITION_GOAL, RATES, SEX_LABEL, TRAINING_GOAL } from '@/lib/labels'
 import { TargetsEditor } from '../onboarding/TargetsEditor'
+import { ExercisePicker } from '../training/components/ExercisePicker'
+import { useExerciseMap } from '../training/store'
 
 export function ProfilePage() {
   const profile = useProfile()
@@ -32,6 +34,8 @@ function ProfileContent({ profile }: { profile: Profile }) {
   const [sheet, setSheet] = useState<null | 'persoonlijk' | 'doelen' | 'dagdoelen' | 'wissen' | 'herberekenen'>(null)
   const close = () => setSheet(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const exMap = useExerciseMap()
+  const [picking, setPicking] = useState(false)
 
   async function doExport() {
     const data = await exportAll()
@@ -106,7 +110,14 @@ function ProfileContent({ profile }: { profile: Profile }) {
           onChange={(v) => void updateSettings({ defaultRestSec: Number(v) })}
           options={[60, 90, 120, 180].map((s) => ({ value: String(s), label: s < 120 ? `${s} s` : `${s / 60} min` }))}
         />
-        <p className="mt-sm text-caption text-faint">De oefening voor de dashboardgrafiek kies je straks hier, zodra de oefeningenbibliotheek er is.</p>
+        <button type="button" onClick={() => setPicking(true)} className="mt-sm flex min-h-12 w-full items-center gap-sm text-left">
+          <span className="min-w-0 flex-1">
+            <span className="block text-caption text-muted">Oefening voor de krachtgrafiek op Home</span>
+            <span className="block truncate text-body">{(settings.dashboardExerciseId && exMap.get(settings.dashboardExerciseId)?.name) || 'Automatisch (meest getraind)'}</span>
+          </span>
+          <ChevronRight className="size-5 text-muted" />
+        </button>
+        <ExercisePicker open={picking} single title="Oefening voor Home" onClose={() => setPicking(false)} onDone={(ids) => void updateSettings({ dashboardExerciseId: ids[0] })} />
       </Card>
 
       <Card delay={120}>
