@@ -13,6 +13,7 @@ const loadNutritionPage = () => import('@/features/nutrition/NutritionPage')
 const loadProgressPage = () => import('@/features/progress/ProgressPage')
 const loadProfilePage = () => import('@/features/profile/ProfilePage')
 const loadShowcasePage = () => import('@/features/showcase/ShowcasePage')
+const loadWeekPage = () => import('@/features/dashboard/WeekPage')
 const loadOnboardingPage = () => import('@/features/onboarding/OnboardingPage')
 
 const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.HomePage })))
@@ -21,6 +22,7 @@ const NutritionPage = lazy(() => loadNutritionPage().then((m) => ({ default: m.N
 const ProgressPage = lazy(() => loadProgressPage().then((m) => ({ default: m.ProgressPage })))
 const ProfilePage = lazy(() => loadProfilePage().then((m) => ({ default: m.ProfilePage })))
 const ShowcasePage = lazy(() => loadShowcasePage().then((m) => ({ default: m.ShowcasePage })))
+const WeekPage = lazy(() => loadWeekPage().then((m) => ({ default: m.WeekPage })))
 const OnboardingPage = lazy(() => loadOnboardingPage().then((m) => ({ default: m.OnboardingPage })))
 
 /** Na het opstarten de andere onderdelen alvast laden, zodat tabwissels direct zijn */
@@ -68,6 +70,7 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="training/*" element={<TrainingPage />} />
             <Route path="voeding/*" element={<NutritionPage />} />
+            <Route path="week" element={<WeekPage />} />
             <Route path="voortgang" element={<ProgressPage />} />
             <Route path="profiel" element={<ProfilePage />} />
             <Route path="componenten" element={<ShowcasePage />} />

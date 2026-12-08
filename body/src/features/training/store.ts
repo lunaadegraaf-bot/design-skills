@@ -95,6 +95,27 @@ export async function deleteProgram(id: string) {
 
 export const useWorkouts = () => useLiveQuery(() => db.workouts.orderBy('startedAt').reverse().toArray(), [])
 
+/** Gegevens van een afgeronde training aanpassen (naam, tijden, notitie) */
+export async function updateWorkout(id: string, patch: Partial<Pick<Workout, 'name' | 'startedAt' | 'finishedAt' | 'notes' | 'routineId'>>) {
+  await db.workouts.update(id, patch)
+}
+
+/** Training achteraf toevoegen, zonder sets (telt mee voor het weekdoel en de reeks) */
+export async function addPastWorkout(w: { name: string; startedAt: number; minutes: number; routineId?: string; notes?: string }) {
+  const id = newId()
+  await db.workouts.put({
+    id,
+    name: w.name,
+    routineId: w.routineId,
+    startedAt: w.startedAt,
+    finishedAt: w.startedAt + Math.max(1, w.minutes) * 60_000,
+    exercises: [],
+    exerciseIds: [],
+    notes: w.notes,
+  })
+  return id
+}
+
 export async function deleteWorkout(id: string) {
   await db.workouts.delete(id)
 }

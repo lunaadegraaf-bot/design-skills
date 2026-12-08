@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Program, Workout } from '@/db/types'
-import { addWeeks, allRecords, niceMax, etaToTarget, formatVolume, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekBuckets, weekPlan, weekStart, weekSummary, weightTrend } from '../progress'
+import { addWeeks, allRecords, niceMax, weekGoal, weekKey, etaToTarget, formatVolume, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekBuckets, weekPlan, weekStart, weekSummary, weightTrend } from '../progress'
 
 // Woensdag 10 december 2025, 18:00 lokale tijd
 const NOW = new Date(2025, 11, 10, 18, 0).getTime()
@@ -29,12 +29,17 @@ describe('weekStart', () => {
 describe('streakDays', () => {
   it('is 0 zonder trainingen of na een te lange pauze', () => {
     expect(streakDays([], 3, NOW)).toBe(0)
-    expect(streakDays([wo('a', at(2025, 12, 5))], 3, NOW)).toBe(0) // 5 dagen geleden
+    expect(streakDays([wo('a', at(2025, 12, 4))], 3, NOW)).toBe(0) // 5 rustdagen, bij 3× mogen er 4
   })
   it('telt dagen vanaf de eerste training van de reeks tot vandaag', () => {
-    // 3× per week: maximaal 3 dagen tussen trainingen
+    // 3× per week: maximaal 4 rustdagen achter elkaar
     const ws = [wo('a', at(2025, 11, 20)), wo('b', at(2025, 12, 1)), wo('c', at(2025, 12, 4)), wo('d', at(2025, 12, 7))]
     expect(streakDays(ws, 3, NOW)).toBe(10) // 1 t/m 10 december
+  })
+  it('breekt niet door een gewoon weekend bij 4× per week', () => {
+    // ma di do vr, twee weken achter elkaar
+    const ws = [1, 2, 4, 5, 8, 9].map((d, i) => wo(String(i), at(2025, 12, d)))
+    expect(streakDays(ws, 4, NOW)).toBe(10)
   })
   it('is strenger bij meer trainingsdagen', () => {
     const ws = [wo('a', at(2025, 12, 6)), wo('b', at(2025, 12, 9))]
@@ -158,5 +163,15 @@ describe('vergelijking en assen', () => {
     expect(niceMax(2090)).toBe(2500)
     expect(niceMax(7)).toBe(10)
     expect(niceMax(0)).toBe(1)
+  })
+})
+
+describe('weekdoel', () => {
+  it('gebruikt het afwijkende doel van die week, anders de standaard', () => {
+    const ws = weekStart(NOW)
+    expect(weekKey(ws)).toBe('2025-12-08')
+    expect(weekGoal(ws, 4, { '2025-12-08': 5 })).toBe(5)
+    expect(weekGoal(addWeeks(ws, 1), 4, { '2025-12-08': 5 })).toBe(4)
+    expect(weekGoal(ws, 4)).toBe(4)
   })
 })

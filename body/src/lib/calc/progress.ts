@@ -33,13 +33,13 @@ export function daysBetween(a: string, b: string): number {
 
 /**
  * Reeks in dagen: hoeveel dagen je al "op schema" traint.
- * De reeks breekt als er tussen twee trainingsdagen meer rustdagen zitten dan bij je
- * weekdoel past (bij 3× per week mag dat 2 dagen zijn, bij 6× één dag).
+ * De reeks breekt als er meer rustdagen achter elkaar zitten dan bij je weekdoel past:
+ * hooguit 7 − doel (bij 4× per week dus 3 rustdagen, bij 6× één).
  * Telt van de eerste trainingsdag van de reeks tot en met vandaag.
  */
 export function streakDays(workouts: Pick<Workout, 'startedAt'>[], daysPerWeek: number, now = Date.now()): number {
   if (!workouts.length) return 0
-  const maxGap = Math.max(1, Math.ceil(7 / Math.max(1, Math.min(7, daysPerWeek)))) // dagen tussen trainingen
+  const maxGap = maxRestDays(daysPerWeek) + 1 // verschil in dagen tussen twee trainingsdagen
   const days = [...new Set(workouts.map((w) => dayKey(new Date(w.startedAt))))].sort()
   const today = dayKey(new Date(now))
   const last = days[days.length - 1]
@@ -51,6 +51,9 @@ export function streakDays(workouts: Pick<Workout, 'startedAt'>[], daysPerWeek: 
   }
   return daysBetween(first, today) + 1
 }
+
+/** Hoeveel rustdagen achter elkaar de reeks niet breken */
+export const maxRestDays = (daysPerWeek: number) => 7 - Math.max(1, Math.min(7, Math.round(daysPerWeek)))
 
 export type WeekSummary = { count: number; volume: number; minutes: number }
 
@@ -229,4 +232,12 @@ export function niceMax(v: number): number {
   const p = 10 ** Math.floor(Math.log10(v))
   for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p
   return 10 * p
+}
+
+/** Sleutel van een week: de maandag als YYYY-MM-DD */
+export const weekKey = (ws: number) => dayKey(new Date(ws))
+
+/** Weekdoel: afwijkend doel voor die week, anders het standaarddoel uit het profiel */
+export function weekGoal(ws: number, defaultGoal: number, overrides?: Record<string, number>): number {
+  return overrides?.[weekKey(ws)] ?? defaultGoal
 }

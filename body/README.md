@@ -52,7 +52,7 @@ Alles werkt zonder internet: trainen, voeding loggen (ook producten die je eerde
 - **Macro's**: eiwit 1,9 g/kg (2,0 bij afvallen), vet 25% van de calorieën, de rest koolhydraten.
 - **Geschatte 1RM**: Epley, gewicht × (1 + reps / 30); bij 1 rep het gewicht zelf.
 - **Volume**: gewicht × reps van afgeronde sets, zonder warming-up.
-- **Reeks**: dagen dat je volgens je weekdoel traint. De reeks breekt als er meer rustdagen tussen twee trainingen zitten dan bij je doel past (bij 4× per week maximaal 2).
+- **Reeks**: dagen dat je volgens je weekdoel traint. De reeks breekt bij meer dan 7 − weekdoel rustdagen achter elkaar (bij 4× per week dus na 3 rustdagen).
 - **Gewichtstrend**: lineaire regressie door je metingen; het tempo op Voortgang gebruikt de laatste 4 weken.
 
 ## Ontwikkelen

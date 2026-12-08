@@ -9,7 +9,7 @@ import { dayTotals, r1 } from '@/lib/calc/food'
 import { amountOf } from '@/lib/calc/nutrients'
 import { useNutrientTiles } from '@/features/nutrition/components/NutrientTiles'
 import { roundKg } from '@/lib/calc/training'
-import { addWeeks, formatVolume, minutesOnDay, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekPlan, weekStart, weekSummary, type PlanStatus } from '@/lib/calc/progress'
+import { addWeeks, formatVolume, minutesOnDay, weekGoal, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekPlan, weekStart, weekSummary, type PlanStatus } from '@/lib/calc/progress'
 import { cn } from '@/lib/cn'
 import { useActiveWorkout, useExerciseMap, usePrograms, useRoutines, useWorkouts } from '@/features/training/store'
 import { useStartWorkout } from '@/features/training/useStartWorkout'
@@ -66,7 +66,7 @@ export function HomePage() {
         </p>
       </header>
 
-      <WeekCard workouts={workouts} goal={profile.trainingDaysPerWeek} />
+      <WeekCard workouts={workouts} defaultGoal={profile.trainingDaysPerWeek} goal={weekGoal(weekStart(Date.now()), profile.trainingDaysPerWeek, settings.weekGoals)} />
       <StrengthCard workouts={workouts} chosen={settings.dashboardExerciseId} />
       <TodayCard
         kcal={dayTotals(logs).total.kcal}
@@ -154,17 +154,18 @@ export function HomePage() {
 
 /* ---------- Workouts deze week ---------- */
 
-function WeekCard({ workouts, goal }: { workouts: Workout[]; goal: number }) {
+function WeekCard({ workouts, goal, defaultGoal }: { workouts: Workout[]; goal: number; defaultGoal: number }) {
   const ws = weekStart(Date.now())
   const now = weekSummary(workouts, ws)
   // Eerlijk vergelijken: vorige week tot hetzelfde moment
   const prev = weekSummary(workouts, addWeeks(ws, -1), Date.now() - 7 * 86_400_000)
-  const streak = streakDays(workouts, goal)
+  const streak = streakDays(workouts, defaultGoal)
   const vol = formatVolume(now.volume)
   const diff = pctChange(now.volume, prev.volume)
   return (
+    <Link to="/week" className="block rounded-card transition-transform active:scale-[0.99]" aria-label="Workouts deze week bekijken en aanpassen">
     <Card delay={0} className="bg-pink-plum">
-      <CardHeader title="Workouts deze week" icon={<Flame />} />
+      <CardHeader title="Workouts deze week" icon={<Flame />} action={<span className="flex items-center gap-0.5 text-caption font-semibold text-blush">Aanpassen <ChevronRight className="size-4" /></span>} />
       <div className="flex items-end justify-between gap-sm">
         <p className="text-display leading-none tabular-nums">
           {now.count}
@@ -187,6 +188,7 @@ function WeekCard({ workouts, goal }: { workouts: Workout[]; goal: number }) {
         />
       </dl>
     </Card>
+    </Link>
   )
 }
 

@@ -42,6 +42,8 @@ export interface Settings {
   nutrientTiles?: ('carbs' | 'protein' | 'fat' | 'fiber' | 'sugars' | 'saturatedFat' | 'salt')[]
   /** Eigen doelen (of maxima) in gram voor de extra voedingsstoffen */
   nutrientGoals?: Partial<Record<'fiber' | 'sugars' | 'saturatedFat' | 'salt', number>>
+  /** Afwijkend weekdoel per week (sleutel: maandag als YYYY-MM-DD), bijv. 5 trainingen in plaats van 4 */
+  weekGoals?: Record<string, number>
   /** Moment van de laatste export, voor de backup-herinnering */
   lastBackupAt?: number
 }
