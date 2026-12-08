@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { FoodSearch } from '../components/FoodSearch'
 import { cacheFood, deleteRecipe, saveRecipe, toggleFavoriteRecipe } from '../store'
 import { useDaySlot } from '../nav'
+import { PhotoPicker } from '../components/PhotoPicker'
 
 /** Eigen maaltijd of recept: meerdere producten met hoeveelheden */
 export function RecipeEditor() {
@@ -21,6 +22,7 @@ export function RecipeEditor() {
   const [portions, setPortions] = useState('1')
   const [items, setItems] = useState<RecipeItem[]>([])
   const [favorite, setFavorite] = useState<0 | 1>(0)
+  const [photo, setPhoto] = useState<string>()
   const [picking, setPicking] = useState(false)
   const [pending, setPending] = useState<Food | null>(null)
   const [grams, setGrams] = useState('100')
@@ -33,6 +35,7 @@ export function RecipeEditor() {
       setPortions(fmtDec(r.portions))
       setItems(r.items)
       setFavorite(r.favorite)
+      setPhoto(r.photo)
     })
   }, [id, isNew])
 
@@ -56,7 +59,7 @@ export function RecipeEditor() {
           size="sm"
           disabled={!ok}
           onClick={async () => {
-            await saveRecipe({ id: isNew ? undefined : id, name: name.trim(), items, portions: p, favorite })
+            await saveRecipe({ id: isNew ? undefined : id, name: name.trim(), items, portions: p, favorite, photo })
             toast('Maaltijd opgeslagen')
             nav(-1)
           }}
@@ -65,7 +68,12 @@ export function RecipeEditor() {
         </Button>
       </header>
 
-      <Input label="Naam" placeholder="Bijv. Overnight oats" value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="flex items-end gap-sm">
+        <PhotoPicker value={photo} onChange={setPhoto} size={84} label="Foto van de maaltijd" />
+        <div className="min-w-0 flex-1">
+          <Input label="Naam" placeholder="Bijv. Overnight oats" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+      </div>
       <NumberInput label="Aantal porties" decimal={false} value={portions} onChange={(e) => setPortions(e.target.value)} />
 
       <Card delay={0}>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRightLeft, BookmarkPlus, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, Flame, Leaf, Loader2, MoreHorizontal, Plus, ScanBarcode, Trash2, Wheat } from 'lucide-react'
+import { ArrowRightLeft, BookmarkPlus, ChefHat, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, Flame, Leaf, Loader2, MoreHorizontal, Plus, ScanBarcode, Trash2, Wheat } from 'lucide-react'
 import { ActionSheet, Button, Card, IconButton, Input, NumberInput, ProgressBar, ProgressRing, Sheet, toast } from '@/components/ui'
 import type { FoodLog, MealSlot } from '@/db/types'
 import { useProfile } from '@/db/repo'
@@ -9,16 +9,28 @@ import { SLOTS, SLOT_LABEL, dayTotals, r0, r1 } from '@/lib/calc/food'
 import { cn } from '@/lib/cn'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { SwipeRow } from '../components/SwipeRow'
-import { copySlot, deleteLog, moveLog, saveSlotAsRecipe, updateLogAmount, useDayLogs } from '../store'
+import { foodImage, copySlot, deleteLog, moveLog, saveSlotAsRecipe, updateLogAmount, useDayLogs } from '../store'
 import { dayLabel, qs, shiftDay, useDaySlot } from '../nav'
 import { useBarcodeFlow } from '../useBarcodeFlow'
 import { NotFoundSheet } from '../components/NotFoundSheet'
+import { Thumb } from '../components/FoodSearch'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '@/db/db'
 
 export function DayPage() {
   const nav = useNavigate()
   const profile = useProfile()
   const { day, slot: defaultSlot } = useDaySlot()
   const logs = useDayLogs(day)
+  // Foto's van de gelogde producten en maaltijden (eigen foto eerst)
+  const images = useLiveQuery(async () => {
+    const ids = [...new Set((logs ?? []).map((l) => l.refId).filter((x): x is string => !!x))]
+    const [foods, recipes] = await Promise.all([db.foods.bulkGet(ids), db.recipes.bulkGet(ids)])
+    const m = new Map<string, string>()
+    foods.forEach((f) => f && foodImage(f) && m.set(f.id, foodImage(f)!))
+    recipes.forEach((r) => r?.photo && m.set(r.id, r.photo))
+    return m
+  }, [logs])
   const [edit, setEdit] = useState<FoodLog | null>(null)
   const [slotMenu, setSlotMenu] = useState<MealSlot | null>(null)
   const [copyFrom, setCopyFrom] = useState<MealSlot | null>(null)
@@ -128,6 +140,7 @@ export function DayPage() {
                 {items.map((l) => (
                   <SwipeRow key={l.id} onDelete={() => void deleteLog(l.id).then(() => toast(`${l.name} verwijderd`))}>
                     <button type="button" onClick={() => setEdit(l)} className="flex min-h-14 w-full items-center gap-sm border-b border-line px-md py-xs text-left last:border-b-0 active:bg-white/5">
+                      <Thumb size={40} src={l.refId ? images?.get(l.refId) : undefined} icon={l.kind === 'recipe' ? <ChefHat /> : l.kind === 'quick' ? <Flame /> : undefined} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body">
                           {l.name}

@@ -11,7 +11,7 @@ export const useDayLogs = (day: string) => useLiveQuery(() => db.foodLogs.where(
 export async function logFood(food: Food, grams: number, day: string, slot: MealSlot) {
   // product lokaal bewaren (offline beschikbaar) en als recent markeren
   const existing = await db.foods.get(food.id)
-  await db.foods.put({ ...food, favorite: existing?.favorite ?? food.favorite ?? 0, lastUsedAt: Date.now(), updatedAt: Date.now() })
+  await db.foods.put({ ...food, favorite: existing?.favorite ?? food.favorite ?? 0, photo: existing?.photo ?? food.photo, lastUsedAt: Date.now(), updatedAt: Date.now() })
   await db.foodLogs.add({
     id: newId(),
     day,
@@ -100,6 +100,15 @@ export async function saveCustomFood(f: Omit<Food, 'id' | 'source' | 'favorite' 
   return id
 }
 
+/** De foto die we tonen: eigen foto eerst, anders die van Open Food Facts */
+export const foodImage = (f: Pick<Food, 'photo' | 'imageUrl'>) => f.photo ?? f.imageUrl
+
+export async function setFoodPhoto(food: Food, photo: string | undefined) {
+  const cur = await db.foods.get(food.id)
+  if (cur) await db.foods.update(food.id, { photo, updatedAt: Date.now() })
+  else await db.foods.put({ ...food, photo, updatedAt: Date.now() })
+}
+
 export async function deleteFood(id: string) {
   await db.foods.delete(id)
 }
@@ -152,5 +161,5 @@ const norm = (s: string) => s.toLocaleLowerCase('nl').normalize('NFD').replace(/
 /** Bewaart een product lokaal (zonder het als recent te markeren), behoudt favoriet en gebruik */
 export async function cacheFood(food: Food) {
   const cur = await db.foods.get(food.id)
-  await db.foods.put({ ...food, favorite: cur?.favorite ?? 0, lastUsedAt: cur?.lastUsedAt, updatedAt: Date.now() })
+  await db.foods.put({ ...food, favorite: cur?.favorite ?? 0, lastUsedAt: cur?.lastUsedAt, photo: cur?.photo ?? food.photo, updatedAt: Date.now() })
 }

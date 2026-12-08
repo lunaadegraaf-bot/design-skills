@@ -7,6 +7,7 @@ import type { Nutrients } from '@/db/types'
 import { fmtDec, parseNum } from '@/lib/format'
 import { saveCustomFood } from '../store'
 import { qs, useDaySlot } from '../nav'
+import { PhotoPicker } from '../components/PhotoPicker'
 
 type Fields = Record<keyof Nutrients, string>
 const EMPTY: Fields = { kcal: '', protein: '', carbs: '', sugars: '', fat: '', saturatedFat: '', fiber: '', salt: '' }
@@ -24,6 +25,7 @@ export function CustomFoodPage() {
   const [barcode, setBarcode] = useState(sp.get('barcode') ?? '')
   const [serving, setServing] = useState('')
   const [f, setF] = useState<Fields>(EMPTY)
+  const [photo, setPhoto] = useState<string>()
 
   useEffect(() => {
     if (isNew) return
@@ -33,6 +35,7 @@ export function CustomFoodPage() {
       setBrand(food.brand ?? '')
       setBarcode(food.barcode ?? '')
       setServing(fmtDec(food.servingG))
+      setPhoto(food.photo)
       setF(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, fmtDec(food.per100[k as keyof Nutrients])])) as Fields)
     })
   }, [isNew, foodId])
@@ -57,6 +60,7 @@ export function CustomFoodPage() {
           barcode: barcode.replace(/\D/g, '') || undefined,
           servingG: servingG && servingG > 0 ? servingG : undefined,
           servingLabel: servingG ? `${fmtDec(servingG)} g` : undefined,
+          photo,
           per100: {
             kcal: v('kcal') ?? 0,
             protein: v('protein') ?? 0,
@@ -81,7 +85,12 @@ export function CustomFoodPage() {
           Opslaan
         </Button>
       </header>
-      <Input label="Naam" placeholder="Bijv. Zelfgebakken granola" value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="flex items-end gap-sm">
+        <PhotoPicker value={photo} onChange={setPhoto} size={84} label="Productfoto" />
+        <div className="min-w-0 flex-1">
+          <Input label="Naam" placeholder="Bijv. Zelfgebakken granola" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-sm">
         <Input label="Merk (optioneel)" value={brand} onChange={(e) => setBrand(e.target.value)} />
         <NumberInput label="Portie (optioneel)" suffix="g" value={serving} onChange={(e) => setServing(e.target.value)} />

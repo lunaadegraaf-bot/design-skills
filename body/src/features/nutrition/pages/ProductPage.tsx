@@ -9,7 +9,8 @@ import { SLOTS, SLOT_LABEL, r0, r1, scale } from '@/lib/calc/food'
 import { fmtDec, parseNum } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { fetchByBarcode, isIncomplete, OffError } from '../off'
-import { cacheFood, deleteFood, logFood, toggleFavoriteFood } from '../store'
+import { cacheFood, deleteFood, logFood, setFoodPhoto, toggleFavoriteFood } from '../store'
+import { PhotoPicker } from '../components/PhotoPicker'
 import { qs, useDaySlot } from '../nav'
 import { Thumb } from '../components/FoodSearch'
 
@@ -99,7 +100,7 @@ function ProductView({ food, day, initialSlot, onAdded }: { food: Food; day: str
       </header>
 
       <div className="flex items-center gap-sm">
-        <Thumb src={food.imageUrl} size={72} />
+        <PhotoPicker value={food.photo} onChange={(p) => setFoodPhoto(food, p)} size={72} label="Productfoto" fallback={food.imageUrl ? <Thumb src={food.imageUrl} size={72} /> : undefined} />
         <div className="min-w-0">
           <h1 className="text-title">{food.name}</h1>
           <p className="text-caption text-muted">

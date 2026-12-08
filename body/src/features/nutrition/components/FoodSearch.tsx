@@ -5,7 +5,7 @@ import type { Food, Recipe } from '@/db/types'
 import { r0, recipeTotals } from '@/lib/calc/food'
 import { cn } from '@/lib/cn'
 import { isIncomplete, OffError, searchProducts } from '../off'
-import { searchLocalFoods, searchRecipes, useCustomFoods, useFavoriteFoods, useRecentFoods, useRecipes } from '../store'
+import { searchLocalFoods, searchRecipes, useCustomFoods, useFavoriteFoods, useRecentFoods, useRecipes, foodImage } from '../store'
 
 export type Pick = { kind: 'food'; food: Food } | { kind: 'recipe'; recipe: Recipe }
 
@@ -138,7 +138,7 @@ function List({ foods, recipes = [], onPick, empty }: { foods: Food[]; recipes?:
         return (
           <li key={r.id} className="border-b border-line last:border-b-0">
             <button type="button" className="flex min-h-16 w-full items-center gap-sm px-md py-xs text-left active:bg-white/5" onClick={() => onPick({ kind: 'recipe', recipe: r })}>
-              <Thumb icon={<ChefHat />} />
+              <Thumb src={r.photo} icon={<ChefHat />} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 truncate text-body">
                   {r.name} {r.favorite === 1 && <Star className="size-3.5 shrink-0 fill-blush text-blush" />}
@@ -154,7 +154,7 @@ function List({ foods, recipes = [], onPick, empty }: { foods: Food[]; recipes?:
       {foods.map((f) => (
         <li key={f.id} className="border-b border-line last:border-b-0">
           <button type="button" className="flex min-h-16 w-full items-center gap-sm px-md py-xs text-left active:bg-white/5" onClick={() => onPick({ kind: 'food', food: f })}>
-            <Thumb src={f.imageUrl} />
+            <Thumb src={foodImage(f)} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-body">
                 <span className="truncate">{f.name}</span>
@@ -177,7 +177,14 @@ export function Thumb({ src, icon, size = 44 }: { src?: string; icon?: React.Rea
   const [failed, setFailed] = useState(false)
   return (
     <span className={cn('grid shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white/[0.06] text-blush [&_svg]:size-5')} style={{ width: size, height: size }}>
-      {src && !failed ? <img src={src} alt="" loading="lazy" className="size-full bg-white object-contain" onError={() => setFailed(true)} /> : (icon ?? <Package />)}
+      {src && !failed ? <img
+          src={src}
+          alt=""
+          loading="lazy"
+          // eigen foto's (data-URL) vullen het vak; productfoto's van OFF blijven helemaal zichtbaar
+          className={cn('size-full', src.startsWith('data:') ? 'object-cover' : 'bg-white object-contain')}
+          onError={() => setFailed(true)}
+        /> : (icon ?? <Package />)}
     </span>
   )
 }

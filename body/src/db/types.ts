@@ -151,6 +151,8 @@ export interface Food {
   brand?: string
   barcode?: string
   imageUrl?: string
+  /** Eigen foto (verkleinde JPEG als data-URL); gaat voor de foto van Open Food Facts */
+  photo?: string
   per100: Nutrients
   servingG?: number
   servingLabel?: string
@@ -176,6 +178,7 @@ export interface Recipe {
   name: string
   items: RecipeItem[]
   portions: number
+  photo?: string
   favorite: 0 | 1
   lastUsedAt?: number
   updatedAt: number
