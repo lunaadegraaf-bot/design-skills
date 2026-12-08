@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRightLeft, BookmarkPlus, ChefHat, ChevronDown, ChevronLeft, ChevronRight, Copy, Droplet, Flame, Leaf, Loader2, MoreHorizontal, Plus, ScanBarcode, Trash2, Wheat } from 'lucide-react'
-import { ActionSheet, Button, Card, IconButton, Input, NumberInput, ProgressBar, ProgressRing, Sheet, toast } from '@/components/ui'
+import { ArrowRightLeft, BookmarkPlus, ChefHat, SlidersHorizontal, ChevronDown, ChevronLeft, ChevronRight, Copy, Flame, Loader2, MoreHorizontal, Plus, ScanBarcode, Trash2 } from 'lucide-react'
+import { ActionSheet, Button, Card, IconButton, Input, NumberInput, ProgressBar, Sheet, toast } from '@/components/ui'
 import type { FoodLog, MealSlot } from '@/db/types'
 import { useProfile } from '@/db/repo'
 import { dayKey, fmtDec, formatNumber, parseNum } from '@/lib/format'
@@ -14,6 +14,7 @@ import { dayLabel, qs, shiftDay, useDaySlot } from '../nav'
 import { useBarcodeFlow } from '../useBarcodeFlow'
 import { NotFoundSheet } from '../components/NotFoundSheet'
 import { Thumb } from '../components/FoodSearch'
+import { NutrientTiles, NutrientTilesSheet } from '../components/NutrientTiles'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 
@@ -35,6 +36,7 @@ export function DayPage() {
   const [slotMenu, setSlotMenu] = useState<MealSlot | null>(null)
   const [copyFrom, setCopyFrom] = useState<MealSlot | null>(null)
   const [saveAs, setSaveAs] = useState<MealSlot | null>(null)
+  const [tilesOpen, setTilesOpen] = useState(false)
   const scan = useBarcodeFlow(day, defaultSlot)
   const setDay = (d: string) => nav(`/voeding?dag=${d}`, { replace: true })
 
@@ -43,11 +45,6 @@ export function DayPage() {
   const { total, bySlot } = dayTotals(logs)
   const left = t.kcal - total.kcal
 
-  const macros = [
-    { key: 'carbs', label: 'Koolhydraten', icon: <Wheat />, eaten: total.carbs, goal: t.carbsG, tone: 'rose' as const },
-    { key: 'protein', label: 'Eiwitten', icon: <Droplet />, eaten: total.protein, goal: t.proteinG, tone: 'blush' as const },
-    { key: 'fat', label: 'Vetten', icon: <Leaf />, eaten: total.fat, goal: t.fatG, tone: 'lilac' as const },
-  ]
 
   return (
     <div className="space-y-sm">
@@ -90,30 +87,16 @@ export function DayPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-3 gap-xs">
-        {macros.map((m, i) => {
-          const pct = m.goal > 0 ? m.eaten / m.goal : 0
-          const rest = m.goal - m.eaten
-          return (
-            <Card key={m.key} delay={40 + i * 30} className="flex flex-col items-center gap-xs !p-sm">
-              <div className="flex w-full items-center justify-between text-[11px] text-muted">
-                {m.label}
-                <span className="text-blush [&_svg]:size-3.5">{m.icon}</span>
-              </div>
-              <ProgressRing value={pct} size={72} stroke={7} tone={m.tone} label={m.label}>
-                <span className="text-title text-blush">
-                  {Math.round(pct * 100)}
-                  <sup className="text-[10px]">%</sup>
-                </span>
-              </ProgressRing>
-              <span className="text-caption">
-                <b>{Math.abs(Math.round(rest))}</b>
-                <span className="text-muted">g {rest >= 0 ? 'over' : 'te veel'}</span>
-              </span>
-            </Card>
-          )
-        })}
+      <div>
+        <div className="mb-xs flex items-center justify-between px-xs">
+          <span className="text-caption font-medium text-muted">Voedingsstoffen</span>
+          <button type="button" onClick={() => setTilesOpen(true)} className="flex min-h-11 items-center gap-1.5 text-caption font-semibold text-blush active:opacity-70">
+            <SlidersHorizontal className="size-4" /> Aanpassen
+          </button>
+        </div>
+        <NutrientTiles total={total} />
       </div>
+      <NutrientTilesSheet open={tilesOpen} onClose={() => setTilesOpen(false)} />
 
       {SLOTS.map((s, si) => {
         const items = logs.filter((l) => l.slot === s)

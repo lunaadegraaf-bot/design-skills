@@ -38,6 +38,10 @@ export interface Settings {
   defaultRestSec: number
   dashboardExerciseId?: string
   activeProgramId?: string
+  /** Voedingsstoffen die als kopje in het dagoverzicht staan (standaard koolhydraten, eiwit, vet) */
+  nutrientTiles?: ('carbs' | 'protein' | 'fat' | 'fiber' | 'sugars' | 'saturatedFat' | 'salt')[]
+  /** Eigen doelen (of maxima) in gram voor de extra voedingsstoffen */
+  nutrientGoals?: Partial<Record<'fiber' | 'sugars' | 'saturatedFat' | 'salt', number>>
   /** Moment van de laatste export, voor de backup-herinnering */
   lastBackupAt?: number
 }

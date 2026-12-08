@@ -4,8 +4,10 @@ import { CalendarCheck, Check, ChevronRight, Circle, CircleDot, Dumbbell, Flame,
 import { Button, Card, CardHeader, EmptyState, Logo, ProgressBar, ProgressRing } from '@/components/ui'
 import { useProfile, useSettings } from '@/db/repo'
 import type { Workout } from '@/db/types'
-import { dayKey, formatNumber, isoWeek } from '@/lib/format'
-import { dayTotals } from '@/lib/calc/food'
+import { dayKey, fmtDec, formatNumber, isoWeek } from '@/lib/format'
+import { dayTotals, r1 } from '@/lib/calc/food'
+import { amountOf } from '@/lib/calc/nutrients'
+import { useNutrientTiles } from '@/features/nutrition/components/NutrientTiles'
 import { roundKg } from '@/lib/calc/training'
 import { addWeeks, formatVolume, minutesOnDay, mostTrainedExercise, pctChange, streakDays, strengthSeries, weekPlan, weekStart, weekSummary, type PlanStatus } from '@/lib/calc/progress'
 import { cn } from '@/lib/cn'
@@ -288,11 +290,8 @@ function TodayCard({ kcal, kcalGoal, protein, proteinGoal, minutes }: { kcal: nu
 
 function NutritionCard({ logs, targets }: { logs: Parameters<typeof dayTotals>[0]; targets: { kcal: number; proteinG: number; carbsG: number; fatG: number } }) {
   const { total } = dayTotals(logs)
-  const macros = [
-    { label: 'Eiwit', now: total.protein, goal: targets.proteinG, tone: 'blush' as const },
-    { label: 'Koolhydraten', now: total.carbs, goal: targets.carbsG, tone: 'rose' as const },
-    { label: 'Vet', now: total.fat, goal: targets.fatG, tone: 'lilac' as const },
-  ]
+  // Dezelfde kopjes als in het dagoverzicht van Voeding
+  const macros = useNutrientTiles().map((m) => ({ label: m.label, now: amountOf(total, m.key), goal: m.goal, tone: m.tone, max: m.kind === 'max' }))
   return (
     <Card delay={120}>
       <Link to="/voeding" className="block">
@@ -318,7 +317,7 @@ function NutritionCard({ logs, targets }: { logs: Parameters<typeof dayTotals>[0
               <div className="mb-1 flex justify-between text-caption">
                 <span className="text-muted">{m.label}</span>
                 <span className="tabular-nums">
-                  {formatNumber(m.now)} <span className="text-muted">/ {m.goal} g</span>
+                  {fmtDec(r1(m.now))} <span className="text-muted">/ {m.max ? 'max ' : ''}{fmtDec(r1(m.goal))} g</span>
                 </span>
               </div>
               <ProgressBar value={m.goal ? m.now / m.goal : 0} tone={m.tone} height={6} label={m.label} />

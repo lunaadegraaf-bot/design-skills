@@ -9,6 +9,12 @@ export function useProfile(): Profile | null | undefined {
   return useLiveQuery(async () => (await db.profile.get('me')) ?? null, [])
 }
 
+/** Instellingen, of undefined zolang ze laden (voor formulieren die er hun beginwaarde uit halen) */
+export function useLoadedSettings(): Settings | undefined {
+  const s = useLiveQuery(async () => (await db.settings.get('app')) ?? null, [])
+  return s === undefined ? undefined : (s ?? DEFAULT_SETTINGS)
+}
+
 export function useSettings(): Settings {
   const s = useLiveQuery(() => db.settings.get('app'), [])
   return s ?? DEFAULT_SETTINGS
