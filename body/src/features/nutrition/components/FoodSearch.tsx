@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, ChefHat, Loader2, Package, Star, WifiOff } from 'lucide-react'
+import { AlertCircle, ChefHat, Loader2, RotateCw, Package, Star, WifiOff } from 'lucide-react'
 import { EmptyState, SearchInput, Segmented } from '@/components/ui'
 import type { Food, Recipe } from '@/db/types'
 import { r0, recipeTotals } from '@/lib/calc/food'
@@ -19,6 +19,7 @@ export function FoodSearch({ onPick, allowRecipes = true, autoFocus }: { onPick:
   const [remote, setRemote] = useState<Food[]>([])
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [error, setError] = useState<OffError | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   const recent = useRecentFoods()
   const favorites = useFavoriteFoods()
@@ -53,13 +54,13 @@ export function FoodSearch({ onPick, allowRecipes = true, autoFocus }: { onPick:
           setError(e instanceof OffError ? e : new OffError('Zoeken mislukt.', 'http'))
           setState('error')
         })
-    }, 550)
+    }, attempt ? 0 : 700)
     return () => {
       cancelled = true
       clearTimeout(t)
       ctrl.abort()
     }
-  }, [q, allowRecipes])
+  }, [q, allowRecipes, attempt])
 
   const searching = q.trim().length >= 2
   const localIds = new Set(local.foods.map((f) => f.id))
@@ -68,7 +69,10 @@ export function FoodSearch({ onPick, allowRecipes = true, autoFocus }: { onPick:
   return (
     <div className="space-y-sm">
       <div className="sticky top-0 z-10 -mx-md bg-midnight/80 px-md py-xs backdrop-blur-xl">
-        <SearchInput placeholder="Zoek een product, maaltijd of recept…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={autoFocus} enterKeyHint="search" />
+        <SearchInput placeholder="Zoek een product, maaltijd of recept…" value={q} onChange={(e) => {
+          setQ(e.target.value)
+          setAttempt(0)
+        }} autoFocus={autoFocus} enterKeyHint="search" />
       </div>
 
       {!searching && (
@@ -104,7 +108,14 @@ export function FoodSearch({ onPick, allowRecipes = true, autoFocus }: { onPick:
           {state === 'error' && error && (
             <div className="glass flex items-start gap-sm rounded-card p-md text-caption text-blush">
               {error.kind === 'offline' ? <WifiOff className="size-5 shrink-0" /> : <AlertCircle className="size-5 shrink-0" />}
-              <span>{error.message}</span>
+              <span className="flex-1">
+                {error.message}
+                {error.kind !== 'offline' && (
+                  <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-xs flex min-h-11 items-center gap-1.5 font-semibold text-mist">
+                    <RotateCw className="size-4" /> Opnieuw proberen
+                  </button>
+                )}
+              </span>
             </div>
           )}
           {state === 'loading' && remoteOnly.length === 0 && <Skeleton />}
