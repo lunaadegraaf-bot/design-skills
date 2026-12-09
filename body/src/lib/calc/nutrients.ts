@@ -73,3 +73,18 @@ export function tileSpans(n: number): number[] {
       return Array.from({ length: n }, () => 2)
   }
 }
+
+/** Hoeveel van één voedingsstof in elke maaltijd en elk product zit (grootste eerst) */
+export function nutrientBreakdown<S extends string, L extends { slot: string; nutrients: Nutrients }>(logs: L[], key: TileKey, slots: readonly S[]) {
+  const perSlot = slots.map((slot) => {
+    const items = logs
+      .filter((l) => l.slot === slot)
+      .map((log) => ({ log, value: log.nutrients[key] ?? null }))
+      .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+    const total = items.reduce((s, i) => s + (i.value ?? 0), 0)
+    return { slot, total, items }
+  })
+  const total = perSlot.reduce((s, x) => s + x.total, 0)
+  const unknown = logs.filter((l) => l.nutrients[key] == null).length
+  return { perSlot, total, unknown }
+}

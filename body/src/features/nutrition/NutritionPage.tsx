@@ -5,6 +5,7 @@ import { ProductPage } from './pages/ProductPage'
 import { CustomFoodPage } from './pages/CustomFoodPage'
 import { RecipeEditor } from './pages/RecipeEditor'
 import { QuickAddPage } from './pages/QuickAddPage'
+import { NutrientPage } from './pages/NutrientPage'
 
 export function NutritionPage() {
   return (
@@ -15,6 +16,7 @@ export function NutritionPage() {
       <Route path="eigen/:id" element={<CustomFoodPage />} />
       <Route path="maaltijd/:id" element={<RecipeEditor />} />
       <Route path="snel" element={<QuickAddPage />} />
+      <Route path="stof/:key" element={<NutrientPage />} />
     </Routes>
   )
 }

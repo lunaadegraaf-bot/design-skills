@@ -35,3 +35,22 @@ describe('voedingskopjes', () => {
     }
   })
 })
+
+describe('nutrientBreakdown', () => {
+  it('telt per maaltijd en sorteert producten van veel naar weinig', async () => {
+    const { nutrientBreakdown } = await import('../nutrients')
+    const n = (fiber?: number) => ({ kcal: 100, protein: 1, carbs: 1, fat: 1, fiber })
+    const logs = [
+      { slot: 'lunch', nutrients: n(2), name: 'a' },
+      { slot: 'lunch', nutrients: n(8), name: 'b' },
+      { slot: 'lunch', nutrients: n(), name: 'c' },
+      { slot: 'ontbijt', nutrients: n(5), name: 'd' },
+    ]
+    const r = nutrientBreakdown(logs, 'fiber', ['ontbijt', 'lunch'] as const)
+    expect(r.total).toBe(15)
+    expect(r.unknown).toBe(1)
+    expect(r.perSlot[1].total).toBe(10)
+    expect(r.perSlot[1].items.map((i) => i.log.name)).toEqual(['b', 'a', 'c'])
+    expect(r.perSlot[1].items[2].value).toBeNull()
+  })
+})

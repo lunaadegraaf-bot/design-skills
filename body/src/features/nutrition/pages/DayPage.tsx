@@ -94,7 +94,7 @@ export function DayPage() {
             <SlidersHorizontal className="size-4" /> Aanpassen
           </button>
         </div>
-        <NutrientTiles total={total} />
+        <NutrientTiles total={total} day={day} />
       </div>
       <NutrientTilesSheet open={tilesOpen} onClose={() => setTilesOpen(false)} />
 
@@ -173,7 +173,7 @@ export function DayPage() {
   )
 }
 
-function amountLabel(l: FoodLog) {
+export function amountLabel(l: FoodLog) {
   if (l.kind === 'food') return `${fmtDec(r1(l.grams))} gram`
   if (l.kind === 'recipe') return `${fmtDec(l.portions)} portie${l.portions === 1 ? '' : 's'}`
   return 'snel toegevoegd'

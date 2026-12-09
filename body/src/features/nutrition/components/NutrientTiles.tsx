@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Candy, Check, Droplet, Droplets, Leaf, Sparkle, Sprout, Wheat } from 'lucide-react'
 import { Button, Card, NumberInput, ProgressRing, Sheet, toast } from '@/components/ui'
 import { updateSettings, useLoadedSettings, useProfile, useSettings } from '@/db/repo'
@@ -51,7 +52,7 @@ export function useNutrientTiles() {
 const g = (v: number) => fmtDec(r1(v))
 
 /** Ringen per voedingsstof; past zich aan het aantal kopjes aan (1 t/m 6) */
-export function NutrientTiles({ total }: { total: Nutrients }) {
+export function NutrientTiles({ total, day }: { total: Nutrients; day?: string }) {
   const tiles = useNutrientTiles()
   const spans = tileSpans(tiles.length)
   return (
@@ -71,8 +72,8 @@ export function NutrientTiles({ total }: { total: Nutrients }) {
             </span>
           </ProgressRing>
         )
-        return (
-          <Card key={m.key} delay={40 + i * 30} className={cn(SPAN[spans[i]], '!p-sm', wide ? 'flex items-center gap-sm' : 'flex flex-col items-center gap-xs')}>
+        const card = (
+          <Card key={m.key} delay={40 + i * 30} className={cn(day ? 'h-full transition-transform group-active:scale-[0.97]' : SPAN[spans[i]], '!p-sm', wide ? 'flex items-center gap-sm' : 'flex flex-col items-center gap-xs')}>
             {wide ? (
               <>
                 {half ? ring(52, 6) : ring(64, 7)}
@@ -108,6 +109,13 @@ export function NutrientTiles({ total }: { total: Nutrients }) {
               </>
             )}
           </Card>
+        )
+        return day ? (
+          <Link key={m.key} to={`/voeding/stof/${m.key}?dag=${day}`} aria-label={`${m.label}: per product bekijken`} className={cn(SPAN[spans[i]], 'group block rounded-card')}>
+            {card}
+          </Link>
+        ) : (
+          card
         )
       })}
     </div>
