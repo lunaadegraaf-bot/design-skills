@@ -167,10 +167,12 @@ export function ActiveWorkoutPage() {
   }
 
   const restLeft = w.restEndsAt ? Math.max(0, w.restEndsAt - now) : 0
+  const resting = restLeft > 0
+  const restText = formatDuration(restLeft).replace(/^0(\d:)/, '$1')
   const volume = workoutVolume({ exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })) })
 
   return (
-    <div className="space-y-sm pb-lg">
+    <div className="space-y-sm pb-24">
       <header className="sticky top-0 z-20 -mx-md flex items-center gap-xs bg-midnight/80 px-md pb-xs pt-[max(env(safe-area-inset-top),12px)] backdrop-blur-xl">
         <IconButton label="Minimaliseren" onClick={() => nav('/training')}>
           <ChevronDown />
@@ -305,20 +307,25 @@ export function ActiveWorkoutPage() {
       </Button>
       {w.notes && <p className="px-xs text-caption text-muted">Notitie: {w.notes}</p>}
 
-      {/* Rusttimer */}
-      {w.restEndsAt && restLeft > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+76px)] z-30 mx-auto max-w-[480px] px-sm">
-          <div className="glass flex animate-rise items-center gap-xs rounded-pill bg-plum/90 py-1 pl-md pr-1 shadow-glow-strong">
-            <Timer className="size-5 text-rose" />
-            <span className="flex-1 text-title tabular-nums">{formatDuration(restLeft)}</span>
-            <RestBtn onClick={() => commit((d) => void (d.restEndsAt = Math.max(Date.now(), (d.restEndsAt ?? 0) - 15000)), true)}>−15</RestBtn>
-            <RestBtn onClick={() => commit((d) => void (d.restEndsAt = (d.restEndsAt ?? Date.now()) + 15000), true)}>+15</RestBtn>
+      {/* Rusttimer: altijd in beeld tijdens de training */}
+      <div className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+76px)] z-30 mx-auto max-w-[480px] px-sm">
+        <div
+          role="timer"
+          aria-label={resting ? `Rust: nog ${restText}` : 'Rust: 0:00'}
+          className={`glass flex animate-rise items-center gap-xs rounded-pill py-1 pl-md pr-1 transition-colors ${resting ? 'bg-plum/90 shadow-glow-strong' : 'bg-plum/70'}`}
+        >
+          <Timer className={`size-5 ${resting ? 'text-rose' : 'text-muted'}`} />
+          <span className={`text-title tabular-nums ${resting ? '' : 'text-muted'}`}>{restText}</span>
+          <span className="flex-1 text-caption text-muted">{resting ? 'rust' : 'klaar voor je set'}</span>
+          {resting && <RestBtn label="15 seconden minder" onClick={() => commit((d) => void (d.restEndsAt = Math.max(Date.now(), (d.restEndsAt ?? 0) - 15000)), true)}>−15</RestBtn>}
+          <RestBtn label="15 seconden extra" onClick={() => commit((d) => void (d.restEndsAt = Math.max(d.restEndsAt ?? 0, Date.now()) + 15000), true)}>+15</RestBtn>
+          {resting && (
             <RestBtn label="Rust overslaan" onClick={() => commit((d) => void (d.restEndsAt = undefined), true)}>
               <X className="size-5" />
             </RestBtn>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       <ExercisePicker
         open={!!picker}
