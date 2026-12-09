@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, MoreHorizontal, NotebookPen, Plus, Repeat, Timer, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, GripVertical, MoreHorizontal, NotebookPen, Plus, Repeat, Timer, Trash2, X } from 'lucide-react'
 import { ActionSheet, Button, Card, IconButton, Input, Sheet, toast } from '@/components/ui'
 import { db } from '@/db/db'
 import type { ActiveWorkout, SetType, WorkoutSet } from '@/db/types'
 import { useSettings } from '@/db/repo'
 import { cn } from '@/lib/cn'
 import { fmtDec, formatDuration, formatNumber, parseNum } from '@/lib/format'
-import { previousSets, workoutVolume } from '@/lib/calc/training'
+import { orderDiffers, previousSets, workoutVolume } from '@/lib/calc/training'
 import { ExercisePicker } from '../components/ExercisePicker'
-import { addExercisesToActive, discardWorkout, finishWorkout, replaceExerciseInActive, useExerciseMap, useWorkouts } from '../store'
+import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { addExercisesToActive, applyWorkoutOrder, discardWorkout, finishWorkout, replaceExerciseInActive, useExerciseMap, useWorkouts } from '../store'
 import { restDoneSignal, unlockAudio } from '../rest'
-import { fmtRest } from './RoutineEditor'
+import { SortableRow, fmtRest } from './RoutineEditor'
 
 const SET_TYPE: Record<SetType, { short: string; label: string; cls: string }> = {
   warmup: { short: 'W', label: 'Warming-up', cls: 'text-lilac' },
@@ -108,6 +110,8 @@ export function ActiveWorkoutPage() {
   const [restFor, setRestFor] = useState<number | null>(null)
   const [workoutMenu, setWorkoutMenu] = useState(false)
   const [confirmFinish, setConfirmFinish] = useState(false)
+  const [reorder, setReorder] = useState(false)
+  const [orderAsk, setOrderAsk] = useState<string | null>(null)
 
   if (w === undefined) return null
   if (w === null) {
@@ -155,7 +159,15 @@ export function ActiveWorkoutPage() {
     navigator.vibrate?.(12)
   }
 
-  async function finish() {
+  async function finish(orderDecided = false) {
+    if (!orderDecided && w!.routineId) {
+      const r = await db.routines.get(w!.routineId)
+      if (r && orderDiffers(r.exercises.map((e) => e.exerciseId), w!.exercises.map((e) => e.exerciseId))) {
+        setConfirmFinish(false)
+        setOrderAsk(r.name)
+        return
+      }
+    }
     await flush()
     const saved = await finishWorkout()
     if (!saved) {
@@ -350,6 +362,7 @@ export function ActiveWorkoutPage() {
           exMenu == null
             ? []
             : [
+                ...(w.exercises.length > 1 ? [{ label: 'Volgorde wijzigen', icon: <ArrowUpDown />, onSelect: () => setReorder(true) }] : []),
                 { label: 'Notitie', icon: <NotebookPen />, onSelect: () => setNoteFor(exMenu) },
                 { label: 'Rusttijd', icon: <Timer />, onSelect: () => setRestFor(exMenu) },
                 { label: 'Vervangen', icon: <Repeat />, onSelect: () => setPicker({ mode: 'replace', index: exMenu }) },
@@ -379,6 +392,7 @@ export function ActiveWorkoutPage() {
         open={workoutMenu}
         onClose={() => setWorkoutMenu(false)}
         actions={[
+          ...(w.exercises.length > 1 ? [{ label: 'Volgorde oefeningen wijzigen', icon: <ArrowUpDown />, onSelect: () => setReorder(true) }] : []),
           { label: 'Notitie bij training', icon: <NotebookPen />, onSelect: () => setNoteFor('workout') },
           {
             label: 'Training annuleren',
@@ -424,6 +438,43 @@ export function ActiveWorkoutPage() {
         </div>
       </Sheet>
 
+      <ReorderSheet
+        open={reorder}
+        names={w.exercises.map((e) => exMap.get(e.exerciseId)?.name ?? 'Onbekende oefening')}
+        onClose={() => setReorder(false)}
+        onDone={(order) => {
+          setReorder(false)
+          if (order.some((v, i) => v !== i)) commit((d) => void (d.exercises = order.map((i) => d.exercises[i])), true)
+        }}
+      />
+
+      <Sheet open={orderAsk != null} onClose={() => setOrderAsk(null)} title="Volgorde aangepast">
+        <p className="mb-sm text-body text-muted">
+          Je hebt de oefeningen in een andere volgorde gedaan. Wil je deze volgorde ook gebruiken in je schema <span className="text-mist">{orderAsk}</span> voor de volgende keer?
+        </p>
+        <div className="grid gap-sm">
+          <Button
+            onClick={async () => {
+              await applyWorkoutOrder(w.routineId!, w.exercises.map((e) => e.exerciseId))
+              setOrderAsk(null)
+              toast('Schema aangepast')
+              void finish(true)
+            }}
+          >
+            Pas schema aan
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setOrderAsk(null)
+              void finish(true)
+            }}
+          >
+            Pas schema niet aan
+          </Button>
+        </div>
+      </Sheet>
+
       <Sheet open={confirmFinish} onClose={() => setConfirmFinish(false)} title="Training afronden?">
         <p className="mb-sm text-body text-muted">
           Je hebt nog {openSets} set{openSets === 1 ? '' : 's'} die niet zijn afgevinkt. Die worden niet bewaard.
@@ -436,6 +487,60 @@ export function ActiveWorkoutPage() {
         </div>
       </Sheet>
     </div>
+  )
+}
+
+/** Oefeningen verslepen of met pijltjes verplaatsen; geeft de nieuwe volgorde (indexen) terug */
+function ReorderSheet({ open, names, onClose, onDone }: { open: boolean; names: string[]; onClose: () => void; onDone: (order: number[]) => void }) {
+  const [order, setOrder] = useState<number[]>([])
+  useEffect(() => {
+    if (open) setOrder(names.map((_, i) => i))
+    // alleen bij openen opnieuw beginnen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  function onDragEnd(e: DragEndEvent) {
+    const { active, over } = e
+    if (!over || active.id === over.id) return
+    setOrder((o) => arrayMove(o, o.indexOf(Number(active.id)), o.indexOf(Number(over.id))))
+  }
+  const move = (pos: number, dir: -1 | 1) => setOrder((o) => arrayMove(o, pos, pos + dir))
+  return (
+    <Sheet open={open} onClose={onClose} title="Volgorde wijzigen">
+      <p className="mb-sm text-caption text-muted">Sleep een oefening aan het handvat, of gebruik de pijltjes.</p>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={order.map(String)} strategy={verticalListSortingStrategy}>
+          <div className="mb-sm space-y-xs">
+            {order.map((idx, pos) => (
+              <SortableRow key={idx} id={String(idx)}>
+                {(handle) => (
+                  <div className="glass flex items-center gap-1 rounded-xl py-1 pl-1 pr-1">
+                    <button type="button" aria-label={`${names[idx]} verslepen`} className="grid size-11 shrink-0 touch-none place-items-center text-muted" {...handle}>
+                      <GripVertical className="size-5" />
+                    </button>
+                    <span className="w-5 text-caption tabular-nums text-faint">{pos + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-body">{names[idx]}</span>
+                    <IconButton label={`${names[idx]} omhoog`} className="!text-blush disabled:opacity-25" disabled={pos === 0} onClick={() => move(pos, -1)}>
+                      <ArrowUp />
+                    </IconButton>
+                    <IconButton label={`${names[idx]} omlaag`} className="!text-blush disabled:opacity-25" disabled={pos === order.length - 1} onClick={() => move(pos, 1)}>
+                      <ArrowDown />
+                    </IconButton>
+                  </div>
+                )}
+              </SortableRow>
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+      <Button block onClick={() => onDone(order)}>
+        Klaar
+      </Button>
+    </Sheet>
   )
 }
 

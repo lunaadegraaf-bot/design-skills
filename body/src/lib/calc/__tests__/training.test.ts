@@ -77,3 +77,21 @@ describe('records en PR’s', () => {
     expect(s[1].heaviest).toBe(82.5)
   })
 })
+
+describe('volgorde van routine aanpassen', () => {
+  it('neemt de trainingsvolgorde over', async () => {
+    const { orderLikeWorkout, orderDiffers } = await import('../training')
+    expect(orderLikeWorkout(['a', 'b', 'c'], ['c', 'a', 'b'])).toEqual([2, 0, 1])
+    expect(orderDiffers(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(false)
+  })
+  it('laat weggelaten oefeningen op hun plek en negeert toegevoegde', async () => {
+    const { orderLikeWorkout, orderDiffers } = await import('../training')
+    // b niet gedaan, x toegevoegd; c en a omgedraaid
+    expect(orderLikeWorkout(['a', 'b', 'c'], ['x', 'c', 'a'])).toEqual([2, 1, 0])
+    expect(orderDiffers(['a', 'b', 'c'], ['a', 'x', 'c'])).toBe(false)
+  })
+  it('kan met dubbele oefeningen omgaan', async () => {
+    const { orderLikeWorkout } = await import('../training')
+    expect(orderLikeWorkout(['a', 'b', 'a'], ['a', 'a', 'b'])).toEqual([0, 2, 1])
+  })
+})

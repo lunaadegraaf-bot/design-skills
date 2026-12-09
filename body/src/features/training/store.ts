@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import type { ActiveWorkout, Exercise, Program, Routine, SetType, Workout, WorkoutExercise, WorkoutSet } from '@/db/types'
 import { newId } from '@/lib/id'
-import { previousSets } from '@/lib/calc/training'
+import { orderLikeWorkout, previousSets } from '@/lib/calc/training'
 import { BUILTIN_EXERCISES } from './data/exercises'
 
 // ---------- Oefeningen ----------
@@ -200,4 +200,12 @@ export async function finishWorkout(): Promise<Workout | undefined> {
 
 export async function discardWorkout() {
   await db.activeWorkout.delete('current')
+}
+
+/** Zet de oefeningen van een routine in dezelfde volgorde als in een training */
+export async function applyWorkoutOrder(routineId: string, workoutExerciseIds: string[]) {
+  const r = await db.routines.get(routineId)
+  if (!r) return
+  const order = orderLikeWorkout(r.exercises.map((e) => e.exerciseId), workoutExerciseIds)
+  await db.routines.update(routineId, { exercises: order.map((i) => r.exercises[i]), updatedAt: Date.now() })
 }

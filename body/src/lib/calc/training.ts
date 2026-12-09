@@ -118,3 +118,32 @@ export function exerciseSeries(exerciseId: string, workouts: Workout[]) {
 
 /** Afronden op 0,5 kg voor weergave */
 export const roundKg = (n: number) => Math.round(n * 2) / 2
+
+/**
+ * Nieuwe volgorde voor een routine, op basis van de volgorde in een training.
+ * Oefeningen die in beide staan krijgen de trainingsvolgorde; oefeningen die alleen
+ * in de routine staan blijven op hun plek. Geeft indexen in de routine terug.
+ */
+export function orderLikeWorkout(routineIds: string[], workoutIds: string[]): number[] {
+  // Koppel elke routine-oefening aan het n-de voorkomen in de training
+  const seen = new Map<string, number>()
+  const posInWorkout = routineIds.map((id) => {
+    const n = seen.get(id) ?? 0
+    seen.set(id, n + 1)
+    let count = 0
+    for (let i = 0; i < workoutIds.length; i++) {
+      if (workoutIds[i] === id && count++ === n) return i
+    }
+    return -1
+  })
+  const slots = routineIds.map((_, i) => i).filter((i) => posInWorkout[i] >= 0)
+  const sorted = [...slots].sort((a, b) => posInWorkout[a] - posInWorkout[b])
+  const out = routineIds.map((_, i) => i)
+  slots.forEach((slot, k) => (out[slot] = sorted[k]))
+  return out
+}
+
+/** Is de volgorde in de training anders dan in de routine? */
+export function orderDiffers(routineIds: string[], workoutIds: string[]): boolean {
+  return orderLikeWorkout(routineIds, workoutIds).some((v, i) => v !== i)
+}
