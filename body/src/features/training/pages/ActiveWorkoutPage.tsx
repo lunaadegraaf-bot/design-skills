@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, GripVertical, MoreHorizontal, NotebookPen, Plus, Repeat, Timer, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, GripVertical, MoreHorizontal, Pencil, NotebookPen, Plus, Repeat, Timer, Trash2, X } from 'lucide-react'
 import { ActionSheet, Button, Card, IconButton, Input, Sheet, toast } from '@/components/ui'
 import { db } from '@/db/db'
 import type { ActiveWorkout, SetType, WorkoutSet } from '@/db/types'
 import { useSettings } from '@/db/repo'
 import { cn } from '@/lib/cn'
 import { fmtDec, formatDuration, formatNumber, parseNum } from '@/lib/format'
-import { orderDiffers, previousSets, workoutVolume } from '@/lib/calc/training'
+import { previousSets, routineChanges, workoutVolume } from '@/lib/calc/training'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { addExercisesToActive, applyWorkoutOrder, discardWorkout, finishWorkout, replaceExerciseInActive, useExerciseMap, useWorkouts } from '../store'
+import { addExercisesToActive, applyWorkoutToRoutine, discardWorkout, finishWorkout, replaceExerciseInActive, useExerciseMap, useWorkouts } from '../store'
 import { restDoneSignal, unlockAudio } from '../rest'
 import { SortableRow, fmtRest } from './RoutineEditor'
 
@@ -111,7 +111,8 @@ export function ActiveWorkoutPage() {
   const [workoutMenu, setWorkoutMenu] = useState(false)
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [reorder, setReorder] = useState(false)
-  const [orderAsk, setOrderAsk] = useState<string | null>(null)
+  const [routineAsk, setRoutineAsk] = useState<{ name: string; order: boolean; sets: { exerciseId: string; from: number; to: number }[] } | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
 
   if (w === undefined) return null
   if (w === null) {
@@ -159,12 +160,13 @@ export function ActiveWorkoutPage() {
     navigator.vibrate?.(12)
   }
 
-  async function finish(orderDecided = false) {
-    if (!orderDecided && w!.routineId) {
+  async function finish(routineDecided = false) {
+    if (!routineDecided && w!.routineId) {
       const r = await db.routines.get(w!.routineId)
-      if (r && orderDiffers(r.exercises.map((e) => e.exerciseId), w!.exercises.map((e) => e.exerciseId))) {
+      const c = r && routineChanges(r.exercises, workoutShape(w!))
+      if (r && c && (c.order || c.sets.length)) {
         setConfirmFinish(false)
-        setOrderAsk(r.name)
+        setRoutineAsk({ name: r.name, ...c })
         return
       }
     }
@@ -280,6 +282,16 @@ export function ActiveWorkoutPage() {
                       label={`Herhalingen set ${labels[si]}`}
                       onChange={(v) => commit((d) => void (d.exercises[ei].sets[si].reps = v == null ? null : Math.round(v)))}
                     />
+                    {editing === ei ? (
+                      <button
+                        type="button"
+                        aria-label={`Set ${labels[si]} verwijderen`}
+                        onClick={() => commit((d) => void d.exercises[ei].sets.splice(si, 1), true)}
+                        className="mx-auto grid size-11 place-items-center rounded-xl border border-danger/50 text-danger transition-all duration-150 active:scale-90"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+                    ) : (
                     <button
                       type="button"
                       aria-label={s.done ? 'Set ongedaan maken' : 'Set afronden'}
@@ -292,15 +304,16 @@ export function ActiveWorkoutPage() {
                     >
                       <Check className="size-5" strokeWidth={2.5} />
                     </button>
+                    )}
                   </div>
                 )
               })}
             </div>
+            <div className="mt-sm grid grid-cols-[1fr_auto] gap-xs">
             <Button
               variant="ghost"
               size="sm"
               block
-              className="mt-sm"
               onClick={() =>
                 commit((d) => {
                   const last = d.exercises[ei].sets.at(-1)
@@ -310,6 +323,20 @@ export function ActiveWorkoutPage() {
             >
               <Plus /> Set toevoegen
             </Button>
+            {e.sets.length > 0 && (
+              <Button variant={editing === ei ? 'primary' : 'ghost'} size="sm" aria-pressed={editing === ei} onClick={() => setEditing(editing === ei ? null : ei)}>
+                {editing === ei ? (
+                  <>
+                    <Check /> Klaar
+                  </>
+                ) : (
+                  <>
+                    <Pencil /> Bewerken
+                  </>
+                )}
+              </Button>
+            )}
+            </div>
           </Card>
         )
       })}
@@ -444,19 +471,36 @@ export function ActiveWorkoutPage() {
         onClose={() => setReorder(false)}
         onDone={(order) => {
           setReorder(false)
+          setEditing(null)
           if (order.some((v, i) => v !== i)) commit((d) => void (d.exercises = order.map((i) => d.exercises[i])), true)
         }}
       />
 
-      <Sheet open={orderAsk != null} onClose={() => setOrderAsk(null)} title="Volgorde aangepast">
-        <p className="mb-sm text-body text-muted">
-          Je hebt de oefeningen in een andere volgorde gedaan. Wil je deze volgorde ook gebruiken in je schema <span className="text-mist">{orderAsk}</span> voor de volgende keer?
+      <Sheet open={routineAsk != null} onClose={() => setRoutineAsk(null)} title="Schema aanpassen?">
+        <p className="mb-xs text-body text-muted">
+          Je training ging anders dan je schema <span className="text-mist">{routineAsk?.name}</span>. Wil je dit ook voor de volgende keer zo doen?
         </p>
+        <ul className="mb-sm space-y-1 text-body">
+          {routineAsk?.order && (
+            <li className="flex items-center gap-xs">
+              <ArrowUpDown className="size-4 shrink-0 text-blush" /> Andere volgorde van de oefeningen
+            </li>
+          )}
+          {routineAsk?.sets.map((c, i) => (
+            <li key={i} className="flex items-center gap-xs">
+              <Pencil className="size-4 shrink-0 text-blush" />
+              <span className="min-w-0 flex-1 truncate">{exMap.get(c.exerciseId)?.name ?? 'Oefening'}</span>
+              <span className="shrink-0 tabular-nums text-muted">
+                {c.from} → <b className="text-mist">{c.to}</b> sets
+              </span>
+            </li>
+          ))}
+        </ul>
         <div className="grid gap-sm">
           <Button
             onClick={async () => {
-              await applyWorkoutOrder(w.routineId!, w.exercises.map((e) => e.exerciseId))
-              setOrderAsk(null)
+              await applyWorkoutToRoutine(w.routineId!, workoutShape(w))
+              setRoutineAsk(null)
               toast('Schema aangepast')
               void finish(true)
             }}
@@ -466,7 +510,7 @@ export function ActiveWorkoutPage() {
           <Button
             variant="secondary"
             onClick={() => {
-              setOrderAsk(null)
+              setRoutineAsk(null)
               void finish(true)
             }}
           >
@@ -489,6 +533,9 @@ export function ActiveWorkoutPage() {
     </div>
   )
 }
+
+/** Oefeningen en aantal sets van de training, om met het schema te vergelijken */
+const workoutShape = (w: ActiveWorkout) => w.exercises.map((e) => ({ exerciseId: e.exerciseId, setCount: e.sets.length }))
 
 /** Oefeningen verslepen of met pijltjes verplaatsen; geeft de nieuwe volgorde (indexen) terug */
 function ReorderSheet({ open, names, onClose, onDone }: { open: boolean; names: string[]; onClose: () => void; onDone: (order: number[]) => void }) {

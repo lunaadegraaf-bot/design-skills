@@ -124,10 +124,10 @@ export const roundKg = (n: number) => Math.round(n * 2) / 2
  * Oefeningen die in beide staan krijgen de trainingsvolgorde; oefeningen die alleen
  * in de routine staan blijven op hun plek. Geeft indexen in de routine terug.
  */
-export function orderLikeWorkout(routineIds: string[], workoutIds: string[]): number[] {
-  // Koppel elke routine-oefening aan het n-de voorkomen in de training
+/** Voor elke routine-oefening: de positie in de training (n-de voorkomen), of -1 */
+function matchToWorkout(routineIds: string[], workoutIds: string[]): number[] {
   const seen = new Map<string, number>()
-  const posInWorkout = routineIds.map((id) => {
+  return routineIds.map((id) => {
     const n = seen.get(id) ?? 0
     seen.set(id, n + 1)
     let count = 0
@@ -136,6 +136,10 @@ export function orderLikeWorkout(routineIds: string[], workoutIds: string[]): nu
     }
     return -1
   })
+}
+
+export function orderLikeWorkout(routineIds: string[], workoutIds: string[]): number[] {
+  const posInWorkout = matchToWorkout(routineIds, workoutIds)
   const slots = routineIds.map((_, i) => i).filter((i) => posInWorkout[i] >= 0)
   const sorted = [...slots].sort((a, b) => posInWorkout[a] - posInWorkout[b])
   const out = routineIds.map((_, i) => i)
@@ -146,4 +150,29 @@ export function orderLikeWorkout(routineIds: string[], workoutIds: string[]): nu
 /** Is de volgorde in de training anders dan in de routine? */
 export function orderDiffers(routineIds: string[], workoutIds: string[]): boolean {
   return orderLikeWorkout(routineIds, workoutIds).some((v, i) => v !== i)
+}
+
+type RoutineLike = { exerciseId: string; sets: number }
+type WorkoutLike = { exerciseId: string; setCount: number }
+
+/** Wat er in een training anders ging dan in de routine: volgorde en aantal sets per oefening */
+export function routineChanges(routine: RoutineLike[], workout: WorkoutLike[]) {
+  const rIds = routine.map((e) => e.exerciseId)
+  const wIds = workout.map((e) => e.exerciseId)
+  const pos = matchToWorkout(rIds, wIds)
+  const sets = routine.flatMap((e, i) => {
+    const to = pos[i] >= 0 ? workout[pos[i]].setCount : 0
+    return to > 0 && to !== e.sets ? [{ index: i, exerciseId: e.exerciseId, from: e.sets, to }] : []
+  })
+  return { order: orderDiffers(rIds, wIds), sets }
+}
+
+/** Routine bijwerken met de volgorde en het aantal sets uit de training */
+export function applyRoutineChanges<T extends RoutineLike>(routine: T[], workout: WorkoutLike[]): T[] {
+  const { sets } = routineChanges(routine, workout)
+  const updated = routine.map((e, i) => {
+    const c = sets.find((x) => x.index === i)
+    return c ? { ...e, sets: c.to } : e
+  })
+  return orderLikeWorkout(routine.map((e) => e.exerciseId), workout.map((e) => e.exerciseId)).map((i) => updated[i])
 }

@@ -95,3 +95,43 @@ describe('volgorde van routine aanpassen', () => {
     expect(orderLikeWorkout(['a', 'b', 'a'], ['a', 'a', 'b'])).toEqual([0, 2, 1])
   })
 })
+
+describe('schema bijwerken na training', () => {
+  const R = [
+    { exerciseId: 'a', sets: 3, targetReps: '8' },
+    { exerciseId: 'b', sets: 3, targetReps: '10' },
+    { exerciseId: 'c', sets: 4, targetReps: '12' },
+  ]
+  it('ziet minder sets en een andere volgorde', async () => {
+    const { routineChanges } = await import('../training')
+    const r = routineChanges(R, [
+      { exerciseId: 'b', setCount: 2 },
+      { exerciseId: 'a', setCount: 3 },
+      { exerciseId: 'c', setCount: 4 },
+    ])
+    expect(r.order).toBe(true)
+    expect(r.sets).toEqual([{ index: 1, exerciseId: 'b', from: 3, to: 2 }])
+  })
+  it('ziet niets als alleen een oefening is overgeslagen of toegevoegd', async () => {
+    const { routineChanges } = await import('../training')
+    const r = routineChanges(R, [
+      { exerciseId: 'a', setCount: 3 },
+      { exerciseId: 'x', setCount: 5 },
+      { exerciseId: 'c', setCount: 4 },
+    ])
+    expect(r).toEqual({ order: false, sets: [] })
+  })
+  it('past sets en volgorde toe en houdt de rest van de oefening', async () => {
+    const { applyRoutineChanges } = await import('../training')
+    const out = applyRoutineChanges(R, [
+      { exerciseId: 'c', setCount: 3 },
+      { exerciseId: 'a', setCount: 3 },
+      { exerciseId: 'b', setCount: 3 },
+    ])
+    expect(out).toEqual([
+      { exerciseId: 'c', sets: 3, targetReps: '12' },
+      { exerciseId: 'a', sets: 3, targetReps: '8' },
+      { exerciseId: 'b', sets: 3, targetReps: '10' },
+    ])
+  })
+})
